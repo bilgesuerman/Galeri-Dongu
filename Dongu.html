@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Internet kapali: bu kural sayfanin disariya hicbir istek atmasina izin vermez. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Döngü — Galeri Müşteri Hafızası</title>
+<style>
+:root{
+  --bg:#F2F3EF; --surface:#FFFFFF; --sunk:#F7F8F5; --ink:#17211E; --ink2:#4C5A55; --ink3:#66736E; --line:#DDE1DA;
+  --brand:#0E6B5C; --brand-d:#0A5247; --brand-soft:#E2F1ED;
+  --nav:#10211D; --nav2:#1B332D; --nav-ink:#C7D5D0; --mint:#46D6B2;
+  --due:#B93A14; --due-soft:#FBE9E2; --soon:#8A5A00; --soon-soft:#FBF1D9; --later:#4C5A55; --later-soft:#EAEDE8;
+  --snooze:#3B5B92; --snooze-soft:#E6ECF7; --block:#6B3B5E; --block-soft:#F2E7EF;
+  --r:10px; --head:Bahnschrift,"Segoe UI",system-ui,sans-serif; --body:"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 var(--body)}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--head);font-weight:600;margin:0;line-height:1.2}
+h1{font-size:28px} h2{font-size:18px} h3{font-size:15px}
+p{margin:0}
+.shell{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+.nav{background:var(--nav);color:var(--nav-ink);padding:18px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.brand b{font:600 21px var(--head);color:#fff;display:block;line-height:1.1}
+.brand small{font-size:12px;color:#8FA59E;display:block}
+.nav button.item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;background:none;border:0;border-radius:8px;cursor:pointer;text-align:left;color:inherit}
+.nav button.item:hover{background:var(--nav2);color:#fff}
+.nav button.item.on{background:var(--brand);color:#fff}
+.nav svg{width:18px;height:18px;flex:none}
+.nav .count{margin-left:auto;font:600 12px var(--head);background:#E5562A;color:#fff;border-radius:9px;padding:0 7px;line-height:18px}
+.nav .sep{height:1px;background:var(--nav2);margin:8px 8px}
+.nav .foot{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-top:12px}
+.lang{display:flex;gap:4px;padding:0 8px}
+.lang button{flex:1;background:none;border:1px solid #38504A;color:var(--nav-ink);border-radius:6px;padding:3px 0;cursor:pointer;font-size:12.5px}
+.lang button.on{background:#38504A;color:#fff}
+.offline{font-size:11.5px;color:#8FA59E;padding:0 8px}
+main{padding:28px 32px 56px;max-width:1240px;width:100%}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.head p{color:var(--ink2);margin-top:4px;max-width:70ch}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--surface);border:1px solid #C4CBC3;border-radius:8px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--sunk);border-color:#9FAAA3}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.p:hover{background:var(--brand-d)}
+.btn.hot{background:var(--due);border-color:var(--due);color:#fff}
+.btn.hot:hover{background:#9A2F0F}
+.btn.s{padding:3px 9px;font-size:13px}
+.btn.danger{color:var(--due);border-color:#E3B9AB}
+.btn svg{width:16px;height:16px}
+.link{background:none;border:0;padding:0;color:var(--brand-d);cursor:pointer;text-align:left;font-weight:600}
+.link:hover{text-decoration:underline}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:11px 14px}
+.stat b{font:600 28px/1.1 var(--head);display:block}
+.stat span{color:var(--ink2);font-size:13px}
+.stat.hot b{color:var(--due)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;border-radius:5px;padding:1px 7px;white-space:nowrap}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.tag.plain::before{display:none}
+.t-due{background:var(--due-soft);color:var(--due)}.t-soon{background:var(--soon-soft);color:var(--soon)}
+.t-later,.t-none{background:var(--later-soft);color:var(--later)}.t-snoozed{background:var(--snooze-soft);color:var(--snooze)}
+.t-blocked{background:var(--block-soft);color:var(--block)}.t-good{background:var(--brand-soft);color:var(--brand-d)}
+.queue{display:flex;flex-direction:column;gap:12px}
+.qc{display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:18px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--due);border-radius:var(--r);padding:14px 16px}
+.qc h2 button{font:inherit;background:none;border:0;padding:0;cursor:pointer}
+.qc h2 button:hover{text-decoration:underline}
+.qc .why{color:var(--ink2);margin:5px 0 3px}
+.act{background:var(--sunk);border-radius:8px;padding:11px 12px;display:flex;flex-direction:column;gap:7px;align-self:start}
+.act small,.lbl{font-size:12px;color:var(--ink3);font-weight:600;letter-spacing:.02em}
+.act .btn{justify-content:center}
+.tl{width:100%;height:auto;display:block;margin-top:2px}
+.tl text{font:600 12px var(--body);fill:var(--ink2)}
+.tl .next{font-weight:700;fill:var(--due)}
+.flow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.flow button{background:var(--surface);border:1px solid #C4CBC3;border-radius:16px;padding:3px 12px;cursor:pointer}
+.flow button:hover{border-color:var(--brand);color:var(--brand-d)}
+.flow b{font:600 13px var(--head);color:var(--brand-d);margin-left:3px}
+.flow i{font-style:normal;color:var(--ink3)}
+.tw{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+table{border-collapse:collapse;width:100%}
+th{font-size:12px;color:var(--ink3);text-align:left;font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--sunk)}
+td{padding:8px 12px;border-bottom:1px solid #ECEEE9;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--ink3)}.small{font-size:13px}
+.search{min-width:260px}
+input,select,textarea{background:#fff;border:1px solid #BCC4BC;border-radius:7px;padding:6px 9px;width:100%}
+textarea{min-height:66px;resize:vertical}
+.search input{width:100%}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;color:var(--ink2)}
+label.f input,label.f select,label.f textarea{font-weight:400;color:var(--ink)}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.fg .w{grid-column:1/-1}
+.err{color:var(--due);font-size:13px;font-weight:600;min-height:18px;margin-top:8px}
+.modal-bg{position:fixed;inset:0;background:rgba(16,33,29,.5);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;overflow:auto;z-index:20}
+.modal{background:var(--surface);border-radius:12px;padding:20px 22px;width:100%;max-width:580px}
+.modal h2{margin-bottom:14px}
+.modal .end{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.chan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.chan label{border:1px solid #C4CBC3;border-radius:8px;padding:7px 4px;text-align:center;cursor:pointer;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.chan input{position:absolute;opacity:0;width:0}
+.chan label:has(input:checked){border-color:var(--brand);background:var(--brand-soft);color:var(--brand-d);font-weight:600}
+.chan label:has(input:focus-visible){outline:2px solid var(--brand)}
+.chan svg{width:20px;height:20px}
+.track{background:var(--sunk);border-left:3px solid var(--brand);border-radius:0 8px 8px 0;padding:10px 12px;margin:8px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px}
+.kv dt{color:var(--ink3);font-size:13px}.kv dd{margin:0;font-weight:600}
+.cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.car{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;text-align:left;cursor:pointer;display:block;width:100%}
+.car:hover{border-color:var(--brand)}
+.car svg{width:100%;height:auto;display:block}
+.car .price{font:600 17px var(--head);color:var(--brand-d)}
+.sheet svg.big{width:100%;max-width:560px;height:auto;display:block;margin:0 auto}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:var(--brand-soft);color:var(--brand-d);border-radius:5px;padding:1px 8px;font-size:13px}
+ul.plain{margin:6px 0 0;padding-left:18px}
+.chart{display:flex;align-items:flex-end;gap:2px;height:170px;margin-top:14px;border-bottom:1px solid #AEB7AF;position:relative}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;min-width:0;cursor:default}
+.col .bar{width:68%;max-width:30px;background:var(--brand);border-radius:4px 4px 0 0;min-height:0}
+.col.late .bar{background:var(--due)}
+.col .v{font:600 12px var(--head);margin-bottom:2px}
+.col:hover .bar{filter:brightness(1.25)}
+.col .tip{display:none;position:absolute;bottom:calc(100% - 26px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:5px 9px;border-radius:6px;font-size:12px;white-space:nowrap;z-index:3;pointer-events:none}
+.col:hover .tip{display:block}
+.col:first-child .tip{left:0;transform:none}.col:last-child .tip{left:auto;right:0;transform:none}
+.xlab{display:flex;gap:2px;margin-top:4px}
+.xlab span{flex:1;text-align:center;font-size:11.5px;color:var(--ink2);min-width:0}
+.hbar{height:10px;background:var(--brand);border-radius:0 4px 4px 0;min-width:2px}
+.player{position:relative;background:#0D1F1B;border-radius:10px;overflow:hidden;aspect-ratio:16/9;width:100%}
+.player canvas{width:100%;height:100%;display:block}
+.player .ctl{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;display:flex;align-items:center;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.player .prog{flex:1;height:4px;background:rgba(255,255,255,.3);border-radius:2px;overflow:hidden}
+.player .prog i{display:block;height:100%;width:0;background:var(--mint)}
+.player .time{color:#fff;font:600 13px var(--head)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:8px;z-index:40}
+.banner{background:var(--due-soft);color:#7A260D;padding:8px 14px;border-radius:8px;margin-bottom:14px;font-weight:600}
+.back{margin-bottom:12px}
+.mt{margin-top:18px}.mb{margin-bottom:10px}
+@media(max-width:980px){
+  .shell{grid-template-columns:1fr}
+  .nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap}
+  .nav .foot,.nav .sep,.brand small{display:none}
+  .nav button.item{width:auto}.brand{padding:2px 8px}
+  main{padding:18px 16px 40px}
+  .qc{grid-template-columns:1fr}.g2,.g3{grid-template-columns:1fr}
+  .search{min-width:0;flex:1}
+}
+@media print{
+  .nav,.noprint,.toast{display:none!important}
+  .shell{display:block} main{padding:0;max-width:none}
+  body{background:#fff}.card{border:0;padding:0}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+
+<script id="core">
+/* ---------- Tarih yardimcilari ---------- */
+const STORE='dongu.v1', YEAR=365.25;
+const pad=n=>String(n).padStart(2,'0');
+function todayISO(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function dayNum(iso){const [y,m,d]=iso.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)}
+function isoOf(n){return new Date(n*864e5).toISOString().slice(0,10)}
+function validISO(s){return typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&isoOf(dayNum(s))===s}
+
+const DEFAULTS={dealer:'Döngü Oto',defaultCycleYears:5,dueWindowDays:90,soonWindowDays:365,currency:'£',vipPurchases:3,vipSpend:100000,lang:'tr'};
+
+/* ---------- Metinler (TR / EN) ---------- */
+const T={tr:{
+nav_home:'Bugün',nav_customer:'Müşteri',nav_analysis:'Analiz',nav_comm:'İletişim',nav_product:'Ürün',nav_content:'İçerik',nav_lead:'Lead',nav_media:'Medya',nav_settings:'Ayarlar',
+tagline:'Galeri müşteri hafızası',offline:'İnternetsiz çalışır. Veriler bu bilgisayarda kalır.',
+home_h:'Bugün kimi aramalı?',home_sub:'{n} müşteri için zaman geldi. Sıralama, alım geçmişine ve son arabanın yaşına göre yapıldı.',home_none:'Bugün iletişime geçilecek müşteri yok.',
+st_due:'Zamanı geldi',st_soon:'Yakında',st_later:'Beklemede',st_snoozed:'Takipte',st_blocked:'Aranmayacak',st_none:'Alım yok',
+open_leads:'Açık lead',stock_total:'Stoktaki araç',customers_total:'Müşteri',
+suggest_action:'ÖNERİLEN İLETİŞİM',suggest_car:'ÖNERİLEN ARAÇ',or:'Alternatif: {x}',detail:'Müşteri kartı',no_car:'Uygun stok yok',
+followup_due:'Takip tarihi geldi: {d}',
+flow_h:'Tahtadaki akış',
+ch_call:'Ara',ch_visit:'Eve git',ch_gift:'Hediye gönder',ch_message:'Mesaj',
+why_vip:'{n} alım yapmış sadık müşteri: yüz yüze ziyarete değer.',why_cold:'Uzun süredir görüşülmedi: önce küçük bir hediye, sonra arama.',why_regular:'Düzenli alıcı: kısa bir telefon yeterli.',why_single:'Tek alımı var: telefonla nabız yoklanır.',why_pref:'Müşteri bu kanalı tercih ediyor.',why_noanswer:'Son iki arama cevapsız kaldı: kanal değiştirildi.',
+gift_vip:'Ücretsiz periyodik bakım ve detaylı temizlik kuponu',gift_std:'Ücretsiz yağ değişimi ve yıkama kuponu',gift_label:'Hediye önerisi: {x}',
+r_pattern:'{n} arabayı ortalama {c} arayla aldı. Son arabası {car}; alalı {e} oldu.',r_single:'Tek alımı var: {car}, {e} önce. Başka alımı olmadığı için {d} yıllık genel süre kullanıldı.',r_same:'{n} arabayı aynı dönemde aldı. Son arabası {car}; alalı {e} oldu. Genel süre {d} yıl olarak kullanıldı.',
+n_expected:'Beklenen yenileme',n_past:'{x} önce geçti',n_future:'{x} sonra',n_now:'şimdi',
+ago:'{x} önce',y:'{x} yıl',mo:'{x} ay',d:'{x} gün',today:'Bugün',expected:'Beklenen',
+conf_high:'Yüksek',conf_medium:'Orta',conf_low:'Düşük',
+track:'Merhaba Sayın {name}, ben {dealer} galerisinden arıyorum. Son aldığınız araç {car}; üzerinden {e} geçti, umarım memnunsunuzdur. {offer} Eski aracınızı takasa da alabiliriz. Bu hafta uygun olduğunuz bir gün sizi galeriye bekleyelim mi?',
+track_offer:'Stoğumuza {x} geldi, size uygun olacağını düşündük.',track_noffer:'Yeni gelen araçlarımızı sizinle paylaşmak isteriz.',
+talk:'Konuşma metni',copy:'Kopyala',copied:'Kopyalandı',
+log_contact:'İletişim kaydet',add_sale:'Satış ekle',edit:'Düzenle',del:'Sil',back:'Geri',save:'Kaydet',cancel:'Vazgeç',yes_del:'Evet, sil',
+cust_h:'Müşteriler',cust_sub:'Alım geçmişi burada tutulur; analiz bu kayıtlardan hesaplanır.',add_customer:'Müşteri ekle',search:'İsim, telefon veya araba ara',
+c_name:'Ad soyad',c_phone:'Telefon',c_address:'Adres',c_note:'Not',c_pref:'Tercih ettiği kanal',c_pref_none:'Belirtilmedi',c_dnc:'Bu müşteri aranmasın',
+th_name:'Müşteri',th_buys:'Alım',th_last:'Son araba',th_when:'Ne zaman',th_status:'Durum',th_next:'Beklenen',th_cycle:'Döngü',th_conf:'Güven',th_score:'Öncelik',
+no_results:'Sonuç bulunamadı.',no_purchase:'Henüz alım kaydı yok.',
+sum_h:'Analiz özeti',a_cycle:'Alım döngüsü',a_source:'Kaynak',a_src_pattern:'Müşterinin kendi geçmişi',a_src_default:'Genel süre',a_conf:'Tahmin güveni',a_score:'Öncelik puanı',a_spend:'Toplam alım',
+hist_buy:'Alım geçmişi',hist_contact:'İletişim geçmişi',no_contact:'Henüz iletişim kaydı yok.',
+th_car:'Araba',th_date:'Tarih',th_price:'Fiyat',th_channel:'Kanal',th_outcome:'Sonuç',th_followup:'Takip',th_note:'Not',th_who:'Kişi',
+snoozed_until:'{d} tarihine kadar takipte',dnc_note:'Bu müşteri aranmayacak olarak işaretli.',
+an_h:'Analiz',an_sub:'Her müşterinin alım aralığı hesaplanır; son alıma eklenerek bir sonraki alım zamanı tahmin edilir.',
+an_chart:'Önümüzdeki 12 ayda beklenen yenileme',an_late:'Geçmiş',an_chart_sub:'Zamanı geçmiş müşteriler ayrı sütunda.',people:'{n} müşteri',
+an_rules:'Nasıl hesaplanıyor?',
+an_r1:'2 veya daha fazla alım varsa: alımlar arasındaki ortalama süre müşterinin döngüsüdür.',an_r2:'Tek alım varsa: Ayarlar’daki genel süre ({d} yıl) kullanılır ve güven “Düşük” görünür.',an_r3:'Tahmine {w} günden az kaldıysa veya tarih geçtiyse müşteri “Zamanı geldi” olur.',an_r4:'30 gün içindeki alımlar tek alım sayılır (aynı anda iki araba alan aile gibi).',an_r5:'Öncelik puanı: zamanlama %60, alım sayısı %25, toplam harcama %15.',
+comm_h:'İletişim',comm_sub:'Eve mi gidilecek, aranacak mı, hediye mi gönderilecek? Program müşteriye göre önerir, sonucu buraya yazarsınız.',
+rule_call:'Düzenli alıcılar ve tek alımı yeni olanlar. Hızlı, masrafsız.',rule_visit:'3+ alım yapmış veya çok harcamış sadık müşteriler.',rule_gift:'Yıllardır görüşülmeyenler ve iki kez cevap vermeyenler.',now_suggested:'Şu an önerilen: {n}',
+plans:'Planlanan takipler',no_plans:'Planlanan takip yok.',log_h:'Tüm iletişim kayıtları',
+f_channel:'Kanal',f_date:'Tarih',f_outcome:'Sonuç',f_followup:'Tekrar takip tarihi',f_who:'Müşteri',
+oc_interested:'İlgilendi',oc_appointment:'Randevu verdi',oc_sent:'Hediye gönderildi',oc_notnow:'Şimdilik almayacak',oc_noanswer:'Cevap vermedi',oc_bought:'Araba aldı',oc_donot:'Aranmak istemiyor',
+prod_h:'Ürünler',prod_sub:'Galerideki araçlar ve stok. “Bekleyen” sütunu, bu aracın önerildiği ve zamanı gelmiş müşterileri sayar.',add_car:'Araç ekle',sell:'Sat',th_stock:'Stok',th_body:'Kasa',th_fuel:'Yakıt',th_waiting:'Bekleyen',
+cf_make:'Marka',cf_model:'Model',cf_year:'Yıl',cf_body:'Kasa tipi',cf_color:'Renk',cf_fuel:'Yakıt',cf_gear:'Vites',cf_km:'Kilometre',cf_engine:'Motor',cf_price:'Fiyat',cf_stock:'Stok adedi',cf_desc:'Araç açıklaması',cf_features:'Öne çıkan özellikler (virgülle ayırın)',
+body_sedan:'Sedan',body_suv:'SUV',body_hatch:'Hatchback',body_pickup:'Pick-up',fuel_petrol:'Benzin',fuel_diesel:'Dizel',fuel_hybrid:'Hibrit',fuel_electric:'Elektrik',gear_auto:'Otomatik',gear_manual:'Manuel',
+cont_h:'İçerik',cont_sub:'Her arabanın bilgisi: müşteriye gösterilir, yazdırılır, satışta anlatılır. Fiyat ve özellikler örnek veridir.',print:'Yazdır',out_stock:'Stokta yok',spec:'Teknik bilgi',features:'Öne çıkanlar',fit_customers:'Bu araç kimlere önerilmeli?',no_fit:'Şu an zamanı gelmiş uygun müşteri yok.',
+lead_h:'Lead',lead_sub:'Henüz araba almamış ilgilenen kişiler. Her lead hangi medyadan geldiğiyle kaydedilir, satış olunca müşteriye dönüşür.',add_lead:'Lead ekle',lf_source:'Geldiği yer',lf_car:'İlgilendiği araç',lf_status:'Durum',lf_none:'Belirsiz',convert:'Müşteriye çevir',
+ls_new:'Yeni',ls_contacted:'Görüşüldü',ls_appointment:'Randevu',ls_won:'Satış oldu',ls_lost:'Kaybedildi',
+src_ad30:'30 sn reklam',src_instagram:'Instagram',src_facebook:'Facebook',src_listing:'İlan sitesi',src_referral:'Tavsiye',src_walkin:'Galeriye geldi',
+media_h:'Medya',media_sub:'Programı ve arabalarımızı tanıtan 30 saniyelik reklam, ve hangi kanalın lead getirdiği.',
+ad_play:'Oynat',ad_pause:'Duraklat',ad_again:'Baştan',ad_note:'Hazır videolar bu klasörde: Dongu-Reklam-TR.mp4 ve Dongu-Reklam-EN.mp4',ad_script:'Reklamın akışı',
+ad_s1:'0-5 sn · Sorun: Müşteri araba aldı, sonra kimse aramadı.',ad_s2:'5-10 sn · Söz: Çoğu galeri unutur, Döngü unutmaz.',ad_s3:'10-17 sn · Analiz: 3 yılda bir alan müşteri için “Şimdi ara”.',ad_s4:'17-22 sn · İletişim: Ara, eve git, hediye gönder.',ad_s5:'22-27 sn · Ürün: Bizim arabalarımız.',ad_s6:'27-30 sn · Kapanış: Marka ve mesaj.',
+media_ch:'Kanallara göre lead',th_source:'Kanal',th_leads:'Lead',th_won:'Satış',th_rate:'Dönüşüm',
+set_h:'Ayarlar',set_sub:'Galeri bilgisi, analiz kuralları ve yedekleme.',set_dealer:'Galeri adı',set_cycle:'Genel yenileme süresi (yıl)',set_due:'“Zamanı geldi” penceresi (gün)',set_soon:'“Yakında” penceresi (gün)',set_vipn:'Sadık müşteri: en az alım',set_vips:'Sadık müşteri: en az harcama',set_cur:'Para birimi',
+backup:'Yedekleme',backup_txt:'Veriler bu tarayıcının deposunda durur. Tarayıcı verileri silinirse kaybolur, bu yüzden arada yedek alın.',export:'Yedeği indir',import:'Yedekten geri yükle',reset:'Örnek verileri yeniden yükle',
+reset_q:'Tüm kayıtlar silinip örnek verilere dönülecek. Emin misiniz?',import_q:'Mevcut tüm kayıtların yerine yedek yüklenecek. Emin misiniz?',import_bad:'Bu dosya geçerli bir Döngü yedeği değil. Mevcut veriler değişmedi.',import_ok:'Yedek yüklendi.',
+del_customer_q:'{x} ve tüm alım ve iletişim kayıtları silinecek.',del_car_q:'{x} silinecek. Geçmiş satış kayıtları kalır.',del_buy_q:'Bu satış kaydı silinecek. Stoktan satıldıysa stok geri eklenir.',del_lead_q:'{x} silinecek.',del_title:'Emin misiniz?',
+sale_h:'Satış kaydı',sf_car:'Araç',sf_manual:'Stokta olmayan araç (geçmiş alım)',sf_label:'Araç adı (örn. 2019 Renault Clio)',convert_h:'{x} müşteriye çevriliyor',
+e_required:'Lütfen zorunlu alanları doldurun.',e_date:'Geçerli bir tarih girin. Gelecek tarih olamaz.',e_followup:'Takip tarihi, iletişim tarihinden sonra olmalı.',e_number:'Sayı alanlarını kontrol edin.',e_range:'Pencere ve süre değerleri 0’dan büyük olmalı.',
+saved:'Kaydedildi',storage_err:'Tarayıcı depolamaya izin vermiyor. Değişiklikler kaydedilemiyor; sayfayı Edge veya Chrome ile açın.',corrupt:'Kayıtlı veri okunamadı ve yedeklendi (dongu.v1.bad). Örnek verilerle başlatıldı.',
+},en:{
+nav_home:'Today',nav_customer:'Customer',nav_analysis:'Analysis',nav_comm:'Communication',nav_product:'Product',nav_content:'Content',nav_lead:'Lead',nav_media:'Media',nav_settings:'Settings',
+tagline:'Dealership customer memory',offline:'Works without internet. Data stays on this computer.',
+home_h:'Who should we contact today?',home_sub:'It is time for {n} customers. Ranked by purchase history and the age of their last car.',home_none:'No customers to contact today.',
+st_due:'Time to contact',st_soon:'Soon',st_later:'Waiting',st_snoozed:'Following up',st_blocked:'Do not contact',st_none:'No purchases',
+open_leads:'Open leads',stock_total:'Cars in stock',customers_total:'Customers',
+suggest_action:'SUGGESTED CONTACT',suggest_car:'SUGGESTED CAR',or:'Alternative: {x}',detail:'Customer card',no_car:'No matching stock',
+followup_due:'Follow-up date reached: {d}',
+flow_h:'The flow from the board',
+ch_call:'Call',ch_visit:'Visit home',ch_gift:'Send a gift',ch_message:'Message',
+why_vip:'Loyal customer with {n} purchases: worth a visit in person.',why_cold:'No contact for a long time: a small gift first, then a call.',why_regular:'Regular buyer: a short call is enough.',why_single:'One purchase so far: a call will test the interest.',why_pref:'The customer prefers this channel.',why_noanswer:'The last two attempts went unanswered: channel changed.',
+gift_vip:'Free scheduled service and detailing voucher',gift_std:'Free oil change and car wash voucher',gift_label:'Gift idea: {x}',
+r_pattern:'Bought {n} cars, on average every {c}. Last car: {car}, bought {e} ago.',r_single:'One purchase: {car}, {e} ago. With no other purchases, the general {d}-year period is used.',r_same:'Bought {n} cars around the same time. Last car: {car}, {e} ago. The general {d}-year period is used.',
+n_expected:'Expected renewal',n_past:'{x} overdue',n_future:'in {x}',n_now:'now',
+ago:'{x} ago',y:'{x} yr',mo:'{x} mo',d:'{x} days',today:'Today',expected:'Expected',
+conf_high:'High',conf_medium:'Medium',conf_low:'Low',
+track:'Hello {name}, this is {dealer} calling. Your last car from us was the {car}, {e} ago, and we hope you are happy with it. {offer} We can also take your current car as a trade-in. Could we welcome you at the showroom one day this week?',
+track_offer:'A {x} has just arrived and we thought of you.',track_noffer:'We would love to show you our new arrivals.',
+talk:'Talk track',copy:'Copy',copied:'Copied',
+log_contact:'Log contact',add_sale:'Add sale',edit:'Edit',del:'Delete',back:'Back',save:'Save',cancel:'Cancel',yes_del:'Yes, delete',
+cust_h:'Customers',cust_sub:'Purchase history lives here; the analysis is calculated from these records.',add_customer:'Add customer',search:'Search name, phone or car',
+c_name:'Full name',c_phone:'Phone',c_address:'Address',c_note:'Note',c_pref:'Preferred channel',c_pref_none:'Not specified',c_dnc:'Do not contact this customer',
+th_name:'Customer',th_buys:'Buys',th_last:'Last car',th_when:'When',th_status:'Status',th_next:'Expected',th_cycle:'Cycle',th_conf:'Confidence',th_score:'Priority',
+no_results:'No results found.',no_purchase:'No purchases recorded yet.',
+sum_h:'Analysis summary',a_cycle:'Purchase cycle',a_source:'Source',a_src_pattern:'Customer’s own history',a_src_default:'General period',a_conf:'Forecast confidence',a_score:'Priority score',a_spend:'Total spent',
+hist_buy:'Purchase history',hist_contact:'Contact history',no_contact:'No contact recorded yet.',
+th_car:'Car',th_date:'Date',th_price:'Price',th_channel:'Channel',th_outcome:'Outcome',th_followup:'Follow-up',th_note:'Note',th_who:'Person',
+snoozed_until:'Following up until {d}',dnc_note:'This customer is marked as do not contact.',
+an_h:'Analysis',an_sub:'Each customer’s purchase interval is calculated and added to their last purchase to forecast the next one.',
+an_chart:'Expected renewals in the next 12 months',an_late:'Past',an_chart_sub:'Overdue customers have their own column.',people:'{n} customers',
+an_rules:'How is it calculated?',
+an_r1:'With 2 or more purchases: the average time between purchases is the customer’s cycle.',an_r2:'With one purchase: the general period from Settings ({d} years) is used and confidence shows “Low”.',an_r3:'With under {w} days left, or the date passed, the customer becomes “Time to contact”.',an_r4:'Purchases within 30 days count as one (for example a family buying two cars at once).',an_r5:'Priority score: timing 60%, number of purchases 25%, total spend 15%.',
+comm_h:'Communication',comm_sub:'Visit, call or send a gift? The program suggests by customer, and you record the result here.',
+rule_call:'Regular buyers and recent one-time buyers. Quick and free.',rule_visit:'Loyal customers with 3+ purchases or high spend.',rule_gift:'Customers out of touch for years or who missed two attempts.',now_suggested:'Suggested now: {n}',
+plans:'Planned follow-ups',no_plans:'No planned follow-ups.',log_h:'All contact records',
+f_channel:'Channel',f_date:'Date',f_outcome:'Outcome',f_followup:'Follow-up date',f_who:'Customer',
+oc_interested:'Interested',oc_appointment:'Booked a visit',oc_sent:'Gift sent',oc_notnow:'Not buying for now',oc_noanswer:'No answer',oc_bought:'Bought a car',oc_donot:'Does not want contact',
+prod_h:'Products',prod_sub:'Cars at the dealership and stock. “Waiting” counts customers who are due and were suggested this car.',add_car:'Add car',sell:'Sell',th_stock:'Stock',th_body:'Body',th_fuel:'Fuel',th_waiting:'Waiting',
+cf_make:'Make',cf_model:'Model',cf_year:'Year',cf_body:'Body type',cf_color:'Colour',cf_fuel:'Fuel',cf_gear:'Gearbox',cf_km:'Mileage (km)',cf_engine:'Engine',cf_price:'Price',cf_stock:'Units in stock',cf_desc:'Description',cf_features:'Key features (comma separated)',
+body_sedan:'Sedan',body_suv:'SUV',body_hatch:'Hatchback',body_pickup:'Pick-up',fuel_petrol:'Petrol',fuel_diesel:'Diesel',fuel_hybrid:'Hybrid',fuel_electric:'Electric',gear_auto:'Automatic',gear_manual:'Manual',
+cont_h:'Content',cont_sub:'Information on every car: show it to customers, print it, use it in the sale. Prices and specs are sample data.',print:'Print',out_stock:'Out of stock',spec:'Specifications',features:'Highlights',fit_customers:'Who should hear about this car?',no_fit:'No matching customers are due right now.',
+lead_h:'Lead',lead_sub:'Interested people who have not bought yet. Each lead records which media brought them, and becomes a customer on sale.',add_lead:'Add lead',lf_source:'Source',lf_car:'Car of interest',lf_status:'Status',lf_none:'Undecided',convert:'Convert to customer',
+ls_new:'New',ls_contacted:'Contacted',ls_appointment:'Appointment',ls_won:'Won',ls_lost:'Lost',
+src_ad30:'30 s ad',src_instagram:'Instagram',src_facebook:'Facebook',src_listing:'Listing site',src_referral:'Referral',src_walkin:'Walk-in',
+media_h:'Media',media_sub:'A 30-second ad for the program and our cars, and which channels bring leads.',
+ad_play:'Play',ad_pause:'Pause',ad_again:'Restart',ad_note:'Ready-made videos are in this folder: Dongu-Reklam-TR.mp4 and Dongu-Reklam-EN.mp4',ad_script:'Ad storyboard',
+ad_s1:'0-5 s · Problem: The customer bought a car, then nobody called.',ad_s2:'5-10 s · Promise: Most dealers forget. Döngü does not.',ad_s3:'10-17 s · Analysis: “Call now” for a customer who buys every 3 years.',ad_s4:'17-22 s · Communication: Call, visit, send a gift.',ad_s5:'22-27 s · Product: Our cars.',ad_s6:'27-30 s · Close: Brand and message.',
+media_ch:'Leads by channel',th_source:'Channel',th_leads:'Leads',th_won:'Won',th_rate:'Conversion',
+set_h:'Settings',set_sub:'Dealership details, analysis rules and backup.',set_dealer:'Dealership name',set_cycle:'General renewal period (years)',set_due:'“Time to contact” window (days)',set_soon:'“Soon” window (days)',set_vipn:'Loyal customer: minimum purchases',set_vips:'Loyal customer: minimum spend',set_cur:'Currency',
+backup:'Backup',backup_txt:'Data lives in this browser’s storage. It is lost if browser data is cleared, so take backups now and then.',export:'Download backup',import:'Restore from backup',reset:'Reload sample data',
+reset_q:'All records will be deleted and the sample data restored. Are you sure?',import_q:'The backup will replace all current records. Are you sure?',import_bad:'This is not a valid Döngü backup. Current data was not changed.',import_ok:'Backup restored.',
+del_customer_q:'{x} and all purchase and contact records will be deleted.',del_car_q:'{x} will be deleted. Past sales records stay.',del_buy_q:'This sale will be deleted. If it was sold from stock, the stock is added back.',del_lead_q:'{x} will be deleted.',del_title:'Are you sure?',
+sale_h:'Sale record',sf_car:'Car',sf_manual:'Car not in stock (past purchase)',sf_label:'Car name (e.g. 2019 Renault Clio)',convert_h:'Converting {x} to a customer',
+e_required:'Please fill in the required fields.',e_date:'Enter a valid date. Future dates are not allowed.',e_followup:'The follow-up date must be after the contact date.',e_number:'Please check the number fields.',e_range:'Window and period values must be above 0.',
+saved:'Saved',storage_err:'The browser is blocking storage, so changes cannot be saved. Open the page in Edge or Chrome.',corrupt:'Saved data could not be read and was set aside (dongu.v1.bad). Started with sample data.',
+}};
+let LANG='tr';
+function t(k,v){let s=(T[LANG]&&T[LANG][k])??k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s}
+function loc(x){return x&&typeof x==='object'?(x[LANG]??x.tr??''):(x??'')}
+function locale(){return LANG==='tr'?'tr-TR':'en-GB'}
+function fmtDate(iso){return iso?new Date(dayNum(iso)*864e5).toLocaleDateString(locale(),{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'}):''}
+function fmtMonth(n){return new Date(n*864e5).toLocaleDateString(locale(),{timeZone:'UTC',month:'short',year:'numeric'})}
+function fmtSpan(days){
+  days=Math.abs(days);
+  if(days<45)return t('d',{x:Math.round(days)});
+  if(days<335)return t('mo',{x:Math.round(days/30.44)});
+  const y=Math.round(days/YEAR*10)/10;
+  return t('y',{x:y.toLocaleString(locale())});
+}
+function carLabel(c){return `${c.year} ${c.make} ${c.model}`}
+
+/* ---------- Analiz: musteri bir sonraki arabayi ne zaman alir? ---------- */
+function analyze(c,db,today){
+  const s=db.settings, now=dayNum(today||todayISO());
+  const ps=db.purchases.filter(p=>p.customerId===c.id).sort((a,b)=>dayNum(a.date)-dayNum(b.date));
+  const contacts=db.contacts.filter(x=>x.customerId===c.id).sort((a,b)=>dayNum(b.date)-dayNum(a.date));
+  const spend=ps.reduce((a,p)=>a+(Number(p.price)||0),0);
+  const r={c,ps,contacts,active:contacts,spend,n:ps.length,events:0,vip:false,status:c.doNotContact?'blocked':'none',base:'none',inQueue:false,score:0,followUpDue:null,snoozedUntil:null};
+  if(!ps.length)return r;
+  // 30 gun icindeki alimlar tek alim sayilir
+  const ev=[];for(const p of ps){const d=dayNum(p.date);if(!ev.length||d-ev[ev.length-1]>30)ev.push(d)}
+  const gaps=ev.slice(1).map((d,i)=>d-ev[i]);
+  const mean=gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:0;
+  const cycle=gaps.length?mean:s.defaultCycleYears*YEAR;
+  let conf='low';
+  if(gaps.length>=2){const sd=Math.sqrt(gaps.reduce((a,g)=>a+(g-mean)**2,0)/gaps.length);conf=sd/mean<.25?'high':'medium'}
+  else if(gaps.length===1)conf='medium';
+  const last=ps[ps.length-1], lastDay=dayNum(last.date), elapsed=now-lastDay, nextDay=lastDay+Math.round(cycle), daysLeft=nextDay-now;
+  const active=contacts.filter(x=>dayNum(x.date)>=lastDay);   // yeni alim onceki takipleri kapatir
+  const fu=active[0]&&active[0].followUp?dayNum(active[0].followUp):null;
+  const snoozed=fu!==null&&fu>now, followUpDue=fu!==null&&fu<=now?active[0].followUp:null;
+  const base=daysLeft<=s.dueWindowDays?'due':daysLeft<=s.soonWindowDays?'soon':'later';
+  const vip=ps.length>=s.vipPurchases||spend>=s.vipSpend;
+  const timing=Math.min(elapsed/cycle,1.25)/1.25*60, loyalty=Math.min(ev.length,4)/4*25, value=Math.min(spend/s.vipSpend,1)*15;
+  return Object.assign(r,{active,events:ev.length,eventDays:ev,cycle,conf,source:gaps.length?'pattern':'default',last,lastDay,elapsed,nextDay,daysLeft,vip,base,
+    status:c.doNotContact?'blocked':(snoozed&&base!=='later')?'snoozed':base,
+    inQueue:!c.doNotContact&&(!!followUpDue||(base==='due'&&!snoozed)),followUpDue,snoozedUntil:snoozed?active[0].followUp:null,
+    score:Math.round(timing+loyalty+value)});
+}
+function reason(a,db){
+  if(!a.n)return t('no_purchase');
+  const car=a.last.label,e=fmtSpan(a.elapsed),d=db.settings.defaultCycleYears;
+  if(a.source==='pattern')return t('r_pattern',{n:a.n,c:fmtSpan(a.cycle),car,e});
+  return a.n>1?t('r_same',{n:a.n,car,e,d}):t('r_single',{car,e,d});
+}
+/* ---------- Iletisim: eve mi gidilecek, aranacak mi, hediye mi? ---------- */
+function nextBest(a,db){
+  const c=a.c,s=db.settings,two=a.active.slice(0,2),noAns=two.length===2&&two.every(x=>x.outcome==='noanswer');
+  let primary='call',secondary='gift',why='single';
+  if(noAns){primary='gift';secondary='visit';why='noanswer'}
+  else if(a.vip){primary='visit';secondary='gift';why='vip'}
+  else if(a.events===1&&a.elapsed>=(s.defaultCycleYears+2)*YEAR){primary='gift';secondary='call';why='cold'}
+  else if(a.events>=2){why='regular'}
+  if(c.preferred&&c.preferred!==primary&&!noAns){secondary=primary;primary=c.preferred;why='pref'}
+  return {primary,secondary,why:t('why_'+why,{n:a.n}),gift:t(a.vip?'gift_vip':'gift_std')};
+}
+/* ---------- Urun: bu musteriye hangi araba? ---------- */
+function suggestCars(a,db,limit){
+  if(!a.last)return [];
+  const ref=Number(a.last.price)||0;
+  return db.cars.filter(c=>c.stock>0).map(c=>{
+    let sc=0;
+    if(c.body===a.last.body)sc+=3;
+    if(ref){const r=c.price/ref;sc+=2-Math.min(Math.abs(r-1.2)*3,4)}
+    return {c,sc:sc+(c.year%100)*.01};
+  }).sort((x,y)=>y.sc-x.sc).slice(0,limit||2).map(x=>x.c);
+}
+function talkTrack(a,db){
+  const s=suggestCars(a,db,1)[0];
+  return t('track',{name:a.c.name,dealer:db.settings.dealer,car:a.last.label,e:fmtSpan(a.elapsed),offer:s?t('track_offer',{x:carLabel(s)}):t('track_noffer')});
+}
+/* ---------- Ornek veri ---------- */
+function seedDB(today){
+  const now=dayNum(today||todayISO()),ago=y=>isoOf(now-Math.round(y*YEAR)),agoD=d=>isoOf(now-d),fut=d=>isoOf(now+d);
+  const cars=[
+  {id:'k1',make:'Toyota',model:'Corolla Hybrid',year:2026,body:'sedan',color:'#B8BEC4',fuel:'hybrid',gear:'auto',km:0,engine:'1.8 Hybrid',price:29500,stock:2,
+   desc:{tr:'Az yakan, sessiz ve bakımı kolay aile sedanı. Şehir içi trafikte elektrikli sürüş sayesinde yakıt masrafını düşürür.',en:'A quiet, efficient family sedan that is easy to maintain. Electric driving in traffic cuts fuel costs.'},features:{tr:['Hibrit motor','Geri görüş kamerası','Şerit takip','Apple CarPlay'],en:['Hybrid engine','Rear camera','Lane assist','Apple CarPlay']}},
+  {id:'k2',make:'Honda',model:'Civic',year:2024,body:'sedan',color:'#1F3A5F',fuel:'petrol',gear:'auto',km:18500,engine:'1.5 Turbo',price:26000,stock:1,
+   desc:{tr:'Sportif görünümlü, güçlü ve konforlu sedan. Tek sahibinden, servis bakımlı.',en:'A sporty, strong and comfortable sedan. One owner, serviced at the dealer.'},features:{tr:['Turbo motor','Sunroof','Isıtmalı koltuk'],en:['Turbo engine','Sunroof','Heated seats']}},
+  {id:'k3',make:'BMW',model:'320i',year:2023,body:'sedan',color:'#23272B',fuel:'petrol',gear:'auto',km:24000,engine:'2.0 Turbo',price:41500,stock:1,
+   desc:{tr:'Sürüş keyfi arayan müşteri için premium sedan. Deri döşeme ve geniş ekranlı kokpit.',en:'A premium sedan for drivers who enjoy the road. Leather interior and wide-screen cockpit.'},features:{tr:['Deri koltuk','Dijital gösterge','Park sensörü'],en:['Leather seats','Digital cluster','Parking sensors']}},
+  {id:'k4',make:'Nissan',model:'Qashqai',year:2025,body:'suv',color:'#9B2C2C',fuel:'hybrid',gear:'auto',km:6000,engine:'1.3 Mild Hybrid',price:31500,stock:2,
+   desc:{tr:'Aileler için geniş bagajlı, yüksek sürüş pozisyonlu SUV. Uzun yolda konforlu, şehirde pratik.',en:'A family SUV with a large boot and high driving position. Comfortable on long trips, practical in town.'},features:{tr:['Geniş bagaj','360° kamera','Adaptif hız sabitleyici'],en:['Large boot','360° camera','Adaptive cruise control']}},
+  {id:'k5',make:'Dacia',model:'Duster',year:2024,body:'suv',color:'#6B7F4F',fuel:'diesel',gear:'manual',km:21000,engine:'1.5 dCi',price:21500,stock:3,
+   desc:{tr:'Uygun fiyatlı, dayanıklı SUV. Bozuk yol ve köy yolu kullanan müşteriler için iyi bir seçenek.',en:'An affordable, tough SUV. A good choice for customers who drive on rough roads.'},features:{tr:['Düşük yakıt','Yüksek taban','Geniş iç hacim'],en:['Low fuel use','High ground clearance','Roomy interior']}},
+  {id:'k6',make:'Hyundai',model:'i20',year:2025,body:'hatch',color:'#2F6FB0',fuel:'petrol',gear:'auto',km:3000,engine:'1.0 T-GDI',price:17500,stock:2,
+   desc:{tr:'Şehir için küçük, ekonomik ve kolay park edilen hatchback. İlk araba alanlar için ideal.',en:'A small, economical hatchback that is easy to park. Ideal for first-time buyers.'},features:{tr:['Ekonomik motor','Dokunmatik ekran','Geri görüş kamerası'],en:['Economical engine','Touchscreen','Rear camera']}},
+  {id:'k7',make:'Renault',model:'Clio',year:2025,body:'hatch',color:'#D9731A',fuel:'hybrid',gear:'auto',km:4500,engine:'1.6 E-Tech',price:19800,stock:1,
+   desc:{tr:'Şık tasarımlı, hibrit hatchback. Eski Clio sahipleri için doğal bir yükseltme.',en:'A stylish hybrid hatchback. A natural upgrade for existing Clio owners.'},features:{tr:['Hibrit motor','LED farlar','Akıllı telefon bağlantısı'],en:['Hybrid engine','LED headlights','Smartphone link']}},
+  {id:'k8',make:'Toyota',model:'Hilux',year:2024,body:'pickup',color:'#F1F1EE',fuel:'diesel',gear:'auto',km:15000,engine:'2.4 D-4D',price:38000,stock:1,
+   desc:{tr:'İş için de aile için de kullanılabilen sağlam pick-up. Yük taşıma ve arazi kullanımına hazır.',en:'A tough pick-up for work and family alike. Ready for hauling and off-road use.'},features:{tr:['4x4','Yük kasası','Çekme kancası'],en:['4x4','Load bed','Tow bar']}},
+  ];
+  const customers=[
+  ['m1','Ayşe Yılmaz','+90 533 000 0101','Gönyeli, Lefkoşa',{tr:'Her seferinde aynı marka tercih ediyor.',en:'Picks the same make every time.'}],
+  ['m2','Hasan Demir','+90 533 000 0102','Girne Merkez',''],
+  ['m3','Mustafa Şahin','+90 533 000 0103','Hamitköy, Lefkoşa',{tr:'Şirket aracı da alıyor.',en:'Also buys company cars.'}],
+  ['m4','Kemal Öztürk','+90 533 000 0104','Mağusa',''],
+  ['m5','Fatma Aksoy','+90 533 000 0105','Güzelyurt',''],
+  ['m6','Can Erdem','+90 533 000 0106','Ortaköy, Lefkoşa',''],
+  ['m7','Zeynep Kaya','+90 533 000 0107','Alsancak, Girne',''],
+  ['m8','Selin Koç','+90 533 000 0108','Lapta',''],
+  ['m9','Burak Çelik','+90 533 000 0109','İskele',{tr:'Aranmak istemediğini söyledi.',en:'Asked not to be contacted.'}],
+  ['m10','Deniz Polat','+90 533 000 0110','Küçük Kaymaklı',{tr:'Aynı gün iki araba aldı (aile).',en:'Bought two cars on the same day (family).'}],
+  ['m11','Elif Aydın','+90 533 000 0111','Lefkoşa Merkez',''],
+  ['m12','Ömer Yıldız','+90 533 000 0112','Karaoğlanoğlu',''],
+  ].map(([id,name,phone,address,note])=>({id,name,phone,address,note,preferred:'',doNotContact:id==='m9'}));
+  const b=(customerId,y,label,body,price)=>({id:'p'+customerId+'-'+y,customerId,date:ago(y),label,body,price});
+  const purchases=[
+   b('m1',9,'2017 Toyota Yaris','hatch',14500),b('m1',6,'2020 Toyota Auris','hatch',17500),b('m1',3,'2023 Toyota Corolla','sedan',24000),
+   b('m2',10,'2016 Renault Clio','hatch',9500),
+   b('m3',6,'2020 Ford Ranger','pickup',27000),b('m3',3.5,'2023 Volkswagen Passat','sedan',32000),b('m3',1,'2025 Nissan Qashqai','suv',30500),
+   b('m4',8,'2018 Hyundai Accent','sedan',11500),b('m4',4,'2022 Hyundai Elantra','sedan',18500),
+   b('m5',11,'2015 Fiat Egea','sedan',10500),b('m5',5.5,'2021 Dacia Sandero','hatch',12500),
+   b('m6',4.9,'2021 Kia Rio','hatch',13500),
+   b('m7',7.4,'2019 Peugeot 208','hatch',13000),b('m7',3.4,'2023 Peugeot 2008','suv',22500),
+   b('m8',6.2,'2020 Nissan Micra','hatch',12000),
+   b('m9',12,'2014 Opel Astra','hatch',9000),
+   b('m10',5,'2021 Toyota Vitz','hatch',11000),b('m10',5.001,'2021 Mazda CX-5','suv',23000),b('m10',.5,'2026 Toyota RAV4','suv',36000),
+   b('m11',1.2,'2025 Hyundai i10','hatch',13500),
+   b('m12',9,'2017 Ford Focus','hatch',12000),b('m12',2,'2024 Ford Kuga','suv',27500),
+  ];
+  const contacts=[
+   {id:'x1',customerId:'m8',channel:'call',date:agoD(30),outcome:'notnow',note:{tr:'Bir süre daha kullanmak istiyor. Bahara arayalım.',en:'Wants to keep the car a while. Call again in spring.'},followUp:fut(150)},
+   {id:'x2',customerId:'m5',channel:'call',date:agoD(12),outcome:'noanswer',note:'',followUp:agoD(9)},
+   {id:'x3',customerId:'m5',channel:'call',date:agoD(4),outcome:'noanswer',note:'',followUp:agoD(1)},
+   {id:'x4',customerId:'m12',channel:'gift',date:agoD(20),outcome:'sent',note:{tr:'Yağ değişimi kuponu gönderildi.',en:'Oil change voucher sent.'},followUp:fut(40)},
+  ];
+  const leads=[
+   {id:'l1',name:'Murat Tekin',phone:'+90 533 000 0201',source:'instagram',carId:'k6',status:'new',date:agoD(2),note:''},
+   {id:'l2',name:'Gizem Aslan',phone:'+90 533 000 0202',source:'ad30',carId:'k4',status:'appointment',date:agoD(5),note:{tr:'Cumartesi galeriye gelecek.',en:'Coming to the showroom on Saturday.'}},
+   {id:'l3',name:'Tolga Ersoy',phone:'+90 533 000 0203',source:'referral',carId:'k8',status:'contacted',date:agoD(9),note:{tr:'Ayşe Yılmaz tavsiye etti.',en:'Referred by Ayşe Yılmaz.'}},
+   {id:'l4',name:'Nisa Güneş',phone:'+90 533 000 0204',source:'facebook',carId:'',status:'lost',date:agoD(40),note:''},
+   {id:'l5',name:'Emre Vural',phone:'+90 533 000 0205',source:'instagram',carId:'k1',status:'won',date:agoD(60),note:''},
+   {id:'l6',name:'Sena Doğan',phone:'+90 533 000 0206',source:'walkin',carId:'k5',status:'contacted',date:agoD(14),note:''},
+   {id:'l7',name:'Yusuf Kara',phone:'+90 533 000 0207',source:'ad30',carId:'k2',status:'new',date:agoD(1),note:''},
+   {id:'l8',name:'Melis Tan',phone:'+90 533 000 0208',source:'listing',carId:'k7',status:'won',date:agoD(75),note:''},
+  ];
+  return {settings:Object.assign({},DEFAULTS),cars,customers,purchases,contacts,leads};
+}
+/* Yedek dosyasi ve kayitli veri icin yapi denetimi */
+function validateDB(o){
+  const str=x=>typeof x==='string'&&x.length>0;
+  if(!o||typeof o!=='object')throw new Error('shape');
+  for(const k of ['cars','customers','purchases','contacts','leads'])if(!Array.isArray(o[k]))throw new Error(k);
+  if(!o.customers.every(c=>str(c.id)&&str(c.name)))throw new Error('customers');
+  if(!o.cars.every(c=>str(c.id)&&str(c.make)&&str(c.model)&&Number.isFinite(c.price)&&Number.isFinite(c.stock)&&Number.isFinite(c.year)))throw new Error('cars');
+  if(!o.purchases.every(p=>str(p.customerId)&&validISO(p.date)&&str(p.label)))throw new Error('purchases');
+  if(!o.contacts.every(x=>str(x.channel)&&validISO(x.date)&&(!x.followUp||validISO(x.followUp))))throw new Error('contacts');
+  if(!o.leads.every(l=>str(l.id)&&str(l.name)))throw new Error('leads');
+  const s=Object.assign({},DEFAULTS,o.settings||{});
+  for(const k of ['defaultCycleYears','dueWindowDays','soonWindowDays','vipPurchases','vipSpend'])if(!(Number(s[k])>0))throw new Error(k);
+  return {settings:s,cars:o.cars,customers:o.customers,purchases:o.purchases,contacts:o.contacts,leads:o.leads};
+}
+</script>
+
+<script id="ad">
+/* ---------- Ortak cizimler: araba kasalari ve ikonlar ---------- */
+const CAR_SHAPES={
+ sedan:{body:'M18 116C16 100 20 88 34 82L92 76C112 58 136 44 170 42L226 42C250 42 268 56 292 76L352 84C372 88 384 98 384 116L384 124 18 124Z',win:['M106 76C120 62 142 51 170 50L196 50 196 76Z','M204 50L226 50C244 50 258 62 276 76L204 76Z'],wheels:[92,316],r:24,head:[372,96],tail:[24,94],door:200},
+ suv:{body:'M16 120L18 70C20 50 30 34 52 32L226 32C250 32 268 46 292 72L356 82C374 86 384 96 384 116L384 126 16 126Z',win:['M34 72L42 46C44 41 48 40 54 40L118 40 118 72Z','M126 40L196 40 196 72 126 72Z','M204 40L226 40C244 40 258 54 276 72L204 72Z'],wheels:[88,316],r:27,head:[372,94],tail:[22,84],door:200},
+ hatch:{body:'M30 118C28 96 34 74 44 62C56 48 78 42 120 40L210 40C240 40 260 56 284 78L346 86C366 90 376 100 376 118L376 124 30 124Z',win:['M60 76C62 64 74 50 100 48L134 48 134 76Z','M142 48L210 48C226 48 244 62 262 78L142 76Z'],wheels:[92,306],r:24,head:[364,98],tail:[36,84],door:138},
+ pickup:{body:'M14 118L14 78 130 78 134 40 226 38C250 38 268 50 290 74L356 84C376 88 386 98 386 118L386 126 14 126Z',win:['M144 74L146 48 196 46 196 74Z','M204 46L226 46C244 46 258 58 274 74L204 74Z'],wheels:[84,318],r:27,head:[374,96],tail:[20,88],door:200},
+};
+const ICONS={
+ phone:'M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z',
+ home:'M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5',
+ gift:'M4 11h16v10H4zM2.5 7h19v4h-19zM12 7v14M12 7S10.5 2.5 7.5 3 7 7 12 7zm0 0s1.5-4.5 4.5-4S17 7 12 7z',
+ chat:'M4 4h16v12H9l-5 4z',
+ today:'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5',
+ users:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 0 1 0 7.5M18 15c2.500.5 4 2.500 4 6',
+ chart:'M4 20V4M4 20h16M8 16v-5M13 16V7M18 16v-3',
+ car:'M3 16v-3l2-5c.4-1 1-1.500 2-1.500h10c1 0 1.600.5 2 1.500l2 5v3zM6 16v3M18 16v3M7 12.500h.01M17 12.500h.01',
+ doc:'M6 2h9l4 4v16H6zM9 11h7M9 15h7M9 7h3',
+ lead:'M3 4h18l-7 9v7l-4-2v-5z',
+ media:'M4 5h16v14H4zM10 9l5 3-5 3z',
+ gear:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+};
+function shade(hex,k){const n=parseInt(hex.slice(1),16),f=x=>Math.max(0,Math.min(255,Math.round(x*k)));return `rgb(${f(n>>16)},${f((n>>8)&255)},${f(n&255)})`}
+function drawCar(ctx,body,color,x,y,scale,spin,alpha,glass){
+  const s=CAR_SHAPES[body]||CAR_SHAPES.sedan;
+  ctx.save();ctx.globalAlpha=alpha==null?1:alpha;ctx.translate(x,y);ctx.scale(scale,scale);ctx.translate(-200,-150);
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(200,152,186,9,0,0,7);ctx.fill();
+  ctx.fillStyle=color;ctx.fill(new Path2D(s.body));
+  ctx.fillStyle=glass||'#25383F';for(const w of s.win)ctx.fill(new Path2D(w));
+  ctx.strokeStyle=shade(color,.72);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s.door,50);ctx.lineTo(s.door,116);ctx.stroke();
+  ctx.fillStyle='#FFE08A';ctx.beginPath();ctx.ellipse(s.head[0],s.head[1],9,5,0,0,7);ctx.fill();
+  ctx.fillStyle='#D8362A';ctx.fillRect(s.tail[0],s.tail[1],9,10);
+  for(const wx of s.wheels){
+    ctx.fillStyle=shade(color,.45);ctx.beginPath();ctx.arc(wx,124,s.r+4,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#14181A';ctx.beginPath();ctx.arc(wx,126,s.r,0,7);ctx.fill();
+    ctx.fillStyle='#C9CFD2';ctx.beginPath();ctx.arc(wx,126,s.r*.55,0,7);ctx.fill();
+    ctx.strokeStyle='#5C666A';ctx.lineWidth=3;
+    for(let i=0;i<5;i++){const a=(spin||0)+i*1.2566;ctx.beginPath();ctx.moveTo(wx,126);ctx.lineTo(wx+Math.cos(a)*s.r*.52,126+Math.sin(a)*s.r*.52);ctx.stroke()}
+  }
+  ctx.restore();
+}
+/* ---------- 30 saniyelik reklam: t saniyesindeki kare (1280x720) ---------- */
+const AD_LEN=30;
+const AD_TXT={
+ tr:{a1:'10 yıl önce bir araba aldı.',a2:'O günden beri kimse aramadı.',b1:'Çoğu galeri müşterisini unutur.',b2:'Döngü unutmaz.',
+  c0:'Geçmişi okur, zamanı söyler.',c1:'Her 3 yılda bir araba aldı',c2:'Şimdi ara',c3:'Son araba: 2023 Toyota Corolla',today:'Bugün',
+  d0:'Nasıl ulaşacağını da söyler.',d:[['Ara','Düzenli alıcılar'],['Eve git','Sadık müşteriler'],['Hediye gönder','Yıllardır görüşülmeyenler']],
+  e0:'Bizim arabalarımız',e:[['Sedan','Az yakan, sessiz, konforlu'],['SUV','Aile için geniş ve güçlü'],['Hatchback','Şehir için pratik ve ekonomik'],['Pick-up','İşe ve araziye hazır']],e1:'Kontrolden geçmiş  ·  Takasa açık  ·  Her bilgisi hazır',
+  f1:'Müşterin seni unutmadan, sen onu hatırla.',f2:'İnternet gerekmez. Veriler galerinde kalır.'},
+ en:{a1:'Ten years ago, they bought a car.',a2:'Nobody has called since.',b1:'Most dealers forget their customers.',b2:'Döngü does not.',
+  c0:'It reads the history and tells you when.',c1:'Bought a car every 3 years',c2:'Call now',c3:'Last car: 2023 Toyota Corolla',today:'Today',
+  d0:'It also tells you how to reach them.',d:[['Call','Regular buyers'],['Visit home','Loyal customers'],['Send a gift','Out of touch for years']],
+  e0:'Our cars',e:[['Sedan','Efficient, quiet, comfortable'],['SUV','Roomy and strong for families'],['Hatchback','Practical and economical in town'],['Pick-up','Ready for work and off-road']],e1:'Inspected  ·  Trade-ins welcome  ·  All details ready',
+  f1:'Remember your customer before they forget you.',f2:'No internet needed. Your data stays at your dealership.'}
+};
+function adDraw(ctx,t,lang){
+  const W=1280,H=720,L=AD_TXT[lang]||AD_TXT.tr,MINT='#46D6B2',HOT='#FF7A3D',INK='#F2F5F1',DIM='#93A8A1';
+  const c01=x=>Math.max(0,Math.min(1,x)),out=x=>1-Math.pow(1-c01(x),3),win=(a,b,f)=>{f=f||.4;return c01((t-a)/f)*c01((b-t)/f)};
+  const text=(s,x,y,size,color,alpha,weight,align)=>{ctx.save();ctx.globalAlpha=alpha==null?1:alpha;ctx.fillStyle=color||INK;ctx.font=`${weight||600} ${size}px Bahnschrift,"Segoe UI",sans-serif`;ctx.textAlign=align||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore()};
+  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};
+  const logo=(x,y,r,alpha,spin)=>{ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.rotate(spin||0);ctx.strokeStyle=MINT;ctx.lineWidth=r*.24;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,0,r,.5,5.4);ctx.stroke();
+    const ax=Math.cos(5.4)*r,ay=Math.sin(5.4)*r;ctx.fillStyle=MINT;ctx.translate(ax,ay);ctx.rotate(5.4+1.57);ctx.beginPath();ctx.moveTo(r*.42,0);ctx.lineTo(-r*.2,-r*.34);ctx.lineTo(-r*.2,r*.34);ctx.closePath();ctx.fill();ctx.restore()};
+  const lockup=(s,size,y,r,color,alpha,spin)=>{ctx.font=`600 ${size}px Bahnschrift,"Segoe UI",sans-serif`;const w=ctx.measureText(s).width,gap=r*.9,x0=(W-(2*r+gap+w))/2;logo(x0+r,y,r,alpha,spin);text(s,x0+2*r+gap,y,size,color,alpha,600,'left')};
+  const icon=(name,x,y,s,color,alpha)=>{ctx.save();ctx.globalAlpha=alpha;ctx.translate(x-s/2,y-s/2);ctx.scale(s/24,s/24);ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(new Path2D(ICONS[name]));ctx.restore()};
+  const road=(y,speed,alpha)=>{ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='#1B332D';ctx.fillRect(0,y,W,H-y);ctx.fillStyle='#3B554E';const off=(t*speed)%120;for(let x=-120+(-off);x<W+120;x+=120)ctx.fillRect(x,y+58,64,6);ctx.restore()};
+  ctx.fillStyle='#0D1F1B';ctx.fillRect(0,0,W,H);
+
+  /* 1: sorun */
+  if(t<5.6){
+    const a=win(-1,5.5);road(500,t<1.8?420:0,a);
+    const x=-320+980*out(t/1.8),gray=c01((t-2.9)/.8);
+    const hx=v=>Math.round(v).toString(16).padStart(2,'0');
+    drawCar(ctx,'hatch','#'+hx(47+gray*60)+hx(111-gray*5)+hx(176-gray*65),x,500,1.15,-(out(t/1.8))*18,a);
+    text(L.a1,W/2,170,58,INK,win(.3,5.5)*(1-gray*.65));
+    text(L.a2,W/2,262,58,HOT,win(3,5.5));
+  }
+  /* 2: soz */
+  if(t>=5.4&&t<10.2){
+    text(L.b1,W/2,260,60,INK,win(5.6,10.1));
+    lockup(L.b2,76,400,30,MINT,win(7.4,10.1),(t-7.4)*.9);
+  }
+  /* 3: analiz */
+  if(t>=10&&t<17.2){
+    const a=win(10.1,17.1),X=y=>170+(y-2016)*(940/11),Y=420;
+    text(L.c0,W/2,120,52,INK,a);
+    ctx.save();ctx.globalAlpha=a;ctx.strokeStyle='#3B554E';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(X(2016),Y);ctx.lineTo(X(2027),Y);ctx.stroke();ctx.restore();
+    [[2017,'#7A8B99','hatch'],[2020,'#2F6FB0','hatch'],[2023,'#B8BEC4','sedan']].forEach(([y,col,b],i)=>{
+      const p=out((t-10.6-i*.7)/.5);if(p<=0)return;
+      drawCar(ctx,b,col,X(y),Y-92+(1-p)*14,.42,0,p*a);
+      ctx.save();ctx.globalAlpha=p*a;ctx.fillStyle=MINT;ctx.beginPath();ctx.arc(X(y),Y,9*p,0,7);ctx.fill();ctx.restore();
+      text(String(y),X(y),Y+36,24,INK,p*a);
+    });
+    text(L.c1,W/2,520,34,MINT,c01((t-12.4)/.5)*a);
+    const p=out((t-13)/1.1),tx=X(2023)+(X(2026.1)-X(2023))*p;
+    if(t>13){ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=HOT;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(tx,Y-70);ctx.lineTo(tx,Y+20);ctx.stroke();ctx.restore();text(L.today,tx,Y+36,24,HOT,a)}
+    const q=out((t-14.2)/.35);
+    if(q>0){ctx.save();ctx.globalAlpha=a;ctx.translate(tx,Y-112);ctx.scale(q,q);ctx.fillStyle=HOT;rr(-112,-32,224,64,12);ctx.fill();ctx.restore();
+      icon('phone',tx-76*q,Y-112,30*q,'#fff',a);text(L.c2,tx+18,Y-111,30*q,'#fff',a)}
+    text(L.c3,W/2,590,28,DIM,c01((t-14.9)/.5)*a,400);
+  }
+  /* 4: iletisim */
+  if(t>=17&&t<22.2){
+    const a=win(17.1,22.1);text(L.d0,W/2,130,52,INK,a);
+    ['phone','home','gift'].forEach((ic,i)=>{
+      const p=out((t-17.6-i*.5)/.5),cx=W/2+(i-1)*370,cy=390+(1-p)*30,al=p*a;if(p<=0)return;
+      ctx.save();ctx.globalAlpha=al;ctx.fillStyle='#1B332D';rr(cx-165,cy-130,330,260,18);ctx.fill();ctx.restore();
+      icon(ic,cx,cy-52,86,MINT,al);text(L.d[i][0],cx,cy+36,36,INK,al);text(L.d[i][1],cx,cy+84,23,DIM,al,400);
+    });
+  }
+  /* 5: arabalar */
+  if(t>=22&&t<27.2){
+    const a=win(22.1,27.1);road(520,0,a);text(L.e0,W/2,90,56,MINT,a);
+    [['sedan','#B8BEC4'],['suv','#9B2C2C'],['hatch','#2F6FB0'],['pickup','#F1F1EE']].forEach(([b,col],i)=>{
+      const s=22.25+i*1.2,e=s+1.25,u=(t-s)/(e-s);if(u<0||u>1)return;
+      const inn=out(u/.3),leave=c01((u-.82)/.18),x=1560-(920*inn)-(leave*leave*980);
+      drawCar(ctx,b,col,x,520,1.3,-(t*9),a);
+      const al=c01(u/.2)*c01((1-u)/.14)*a;text(L.e[i][0],W/2,186,44,INK,al);text(L.e[i][1],W/2,240,27,DIM,al,400);
+    });
+    text(L.e1,W/2,640,28,INK,c01((t-22.8)/.5)*a,400);
+  }
+  /* 6: kapanis */
+  if(t>=27){
+    const a=c01((t-27.1)/.5)*c01((30-t)/.45);
+    lockup('Döngü',104,282,44,INK,a,(t-27)*.5);
+    text(L.f1,W/2,420,40,MINT,a);text(L.f2,W/2,484,26,DIM,a,400);
+  }
+}
+/* ---------- Reklam muzigi: Web Audio ile uretilir, dosya gerektirmez ---------- */
+function adMusic(ac,dest,t0){
+  const bar=2.5,beat=bar/4,hz=n=>440*Math.pow(2,(n-69)/12);
+  const master=ac.createGain();master.gain.value=.0001;master.gain.setValueAtTime(.0001,t0);master.gain.exponentialRampToValueAtTime(.8,t0+1);master.gain.setValueAtTime(.8,t0+28.6);master.gain.exponentialRampToValueAtTime(.0001,t0+30);
+  const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(dest);
+  const echo=ac.createDelay(1);echo.delayTime.value=beat*.75;const fb=ac.createGain();fb.gain.value=.28;echo.connect(fb);fb.connect(echo);echo.connect(master);
+  const note=(type,n,at,len,vol,cut,toEcho)=>{const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type=type;o.frequency.value=hz(n);f.type='lowpass';f.frequency.value=cut;
+    g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+Math.min(.04,len/3));g.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(f);f.connect(g);g.connect(master);if(toEcho)g.connect(echo);o.start(at);o.stop(at+len+.05)};
+  const pad=(notes,at,len,vol,cut)=>notes.forEach(n=>{const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type=o2.type='sawtooth';o.frequency.value=hz(n);o2.frequency.value=hz(n);o2.detune.value=9;f.type='lowpass';f.frequency.value=cut;
+    g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(vol,at+.5);g.gain.setValueAtTime(vol,at+len-.3);g.gain.linearRampToValueAtTime(.0001,at+len+.25);o.connect(f);o2.connect(f);f.connect(g);g.connect(master);o.start(at);o2.start(at);o.stop(at+len+.3);o2.stop(at+len+.3)});
+  const kick=at=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(120,at);o.frequency.exponentialRampToValueAtTime(42,at+.14);g.gain.setValueAtTime(.55,at);g.gain.exponentialRampToValueAtTime(.0001,at+.24);o.connect(g);g.connect(master);o.start(at);o.stop(at+.26)};
+  // Am F C G: sorunda gergin, cozumde acilan bir dizi; kapanista C'de biter
+  const ch=[[57,60,64],[53,57,60],[60,64,67],[55,59,62]],seq=[0,1,0,1,2,3,0,1,2,3,0,3];
+  seq.forEach((c,i)=>{
+    const at=t0+i*bar,n=ch[c],lift=i>=4?1:0;
+    pad(n,at,bar,.022+lift*.008,500+i*110);
+    note('sine',n[0]-24+(c===0?0:0),at,bar*.9,.2,400);
+    if(i>=2){const arp=[0,1,2,1,0,2,1,2];arp.forEach((k,j)=>{if(i<4&&j%2)return;note('triangle',n[k]+12,at+j*beat/2,.34,.075+lift*.025,3000,true)})}
+    if(i>=4)for(let b=0;b<4;b++)kick(at+b*beat);
+  });
+  pad([60,64,67,72],t0+11*bar-.0,bar,.03,2000);
+}
+</script>
+
+<script id="ui">
+/* ---------- Durum ve depolama ---------- */
+let db, ui={view:'home',detail:null,search:'',lead:''}, storageOK=true, notice='';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const money=v=>db.settings.currency+Number(v||0).toLocaleString(locale());
+const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+const CH_ICON={call:'phone',visit:'home',gift:'gift',message:'chat'};
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(STORE)}catch(e){storageOK=false}
+  if(raw){try{db=validateDB(JSON.parse(raw))}catch(e){notice=t('corrupt');try{localStorage.setItem(STORE+'.bad',raw)}catch(_){ }}}
+  if(!db){db=seedDB();save()}
+  LANG=db.settings.lang||'tr';document.documentElement.lang=LANG;
+}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(db));storageOK=true}catch(e){storageOK=false}}
+function toast(msg){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=msg;document.body.append(d);setTimeout(()=>d.remove(),1800)}
+const allA=()=>db.customers.map(c=>analyze(c,db));
+const queue=()=>allA().filter(a=>a.inQueue).sort((x,y)=>y.score-x.score);
+const statusTag=a=>`<span class="tag t-${a.status}">${t('st_'+a.status)}</span>`;
+const findCar=id=>db.cars.find(c=>c.id===id);
+const findCust=id=>db.customers.find(c=>c.id===id);
+
+function carSVG(c,cls){
+  const s=CAR_SHAPES[c.body]||CAR_SHAPES.sedan,col=/^#[0-9a-fA-F]{6}$/.test(c.color||'')?c.color:'#B8BEC4';
+  const wheels=s.wheels.map(x=>`<path d="M${x-s.r-4} 124a${s.r+4} ${s.r+4} 0 0 1 ${2*s.r+8} 0z" fill="${shade(col,.45)}"/><circle cx="${x}" cy="126" r="${s.r}" fill="#14181A"/><circle cx="${x}" cy="126" r="${s.r*.55}" fill="#C9CFD2"/>`).join('');
+  return `<svg class="${cls||''}" viewBox="0 20 400 145" role="img" aria-label="${esc(carLabel(c))}"><ellipse cx="200" cy="152" rx="186" ry="7" fill="rgba(0,0,0,.14)"/><path d="${s.body}" fill="${col}" stroke="${shade(col,.75)}"/>${s.win.map(w=>`<path d="${w}" fill="#25383F"/>`).join('')}<path d="M${s.door} 50V116" stroke="${shade(col,.72)}" stroke-width="2"/><ellipse cx="${s.head[0]}" cy="${s.head[1]}" rx="9" ry="5" fill="#FFE08A"/><rect x="${s.tail[0]}" y="${s.tail[1]}" width="9" height="10" fill="#D8362A"/>${wheels}</svg>`;
+}
+/* Musterinin alim cizgisi: gecmis alimlar, bugun ve beklenen yenileme */
+function timeline(a){
+  if(!a.n)return '';
+  const now=dayNum(todayISO()),first=dayNum(a.ps[0].date),end=Math.max(now,a.nextDay),span=Math.max(end-first,YEAR),L=28,R=692;
+  const X=d=>L+(d-first)/span*(R-L),h=66,y=34;let last=-99,marks='';
+  a.ps.forEach(p=>{const x=X(dayNum(p.date)),lab=x-last>=38;if(lab)last=x;
+    marks+=`<g><title>${esc(p.label)} · ${esc(fmtDate(p.date))}</title><circle cx="${x}" cy="${y}" r="6" fill="var(--brand)" stroke="#fff" stroke-width="2"/>${lab?`<text x="${x}" y="${y+24}" text-anchor="middle">${p.date.slice(0,4)}</text>`:''}</g>`});
+  const nx=X(a.nextDay),tx=X(now),close=Math.abs(nx-tx)<92,nAnchor=nx>620?'end':nx<70?'start':'middle',tAnchor=tx>640?'end':'middle';
+  const nextCol=a.base==='due'?'var(--due)':'var(--ink3)';
+  return `<svg class="tl" viewBox="0 0 720 ${h}" role="img" aria-label="${esc(t('n_expected'))}: ${esc(fmtMonth(a.nextDay))}">
+   <line x1="${L}" x2="${X(a.lastDay)}" y1="${y}" y2="${y}" stroke="var(--brand)" stroke-width="2"/>
+   <line x1="${X(a.lastDay)}" x2="${Math.max(nx,tx)}" y1="${y}" y2="${y}" stroke="#AEB7AF" stroke-width="2" stroke-dasharray="3 4"/>
+   <line x1="${tx}" x2="${tx}" y1="${y-13}" y2="${y+13}" stroke="var(--ink)" stroke-width="2"/>
+   <text x="${tx}" y="${y-18}" text-anchor="${tAnchor}" style="fill:var(--ink)">${esc(t('today'))}</text>
+   ${marks}
+   <g><title>${esc(t('n_expected'))}: ${esc(fmtMonth(a.nextDay))}</title><circle cx="${nx}" cy="${y}" r="6" fill="#fff" stroke="${nextCol}" stroke-width="2.5"/></g>
+   <text class="next" x="${nx}" y="${close?y+24:y-18}" text-anchor="${nAnchor}" style="fill:${nextCol}">${esc(t('expected'))} ${esc(fmtMonth(a.nextDay))}</text>
+  </svg>`;
+}
+const nextText=a=>!a.n?'':a.daysLeft<0?t('n_past',{x:fmtSpan(a.daysLeft)}):a.daysLeft<31?t('n_now'):t('n_future',{x:fmtSpan(a.daysLeft)});
+
+/* ---------- Kabuk ---------- */
+const NAV=[['home','today'],['customer','users'],['analysis','chart'],['comm','phone'],['product','car'],['content','doc'],['lead','lead'],['media','media']];
+function render(){
+  const q=queue().length,open=db.leads.filter(l=>!['won','lost'].includes(l.status)).length;
+  const counts={home:q,lead:open};
+  const nav=NAV.map(([v,i])=>`<button class="item ${ui.view===v?'on':''}" data-a="go" data-v="${v}" ${ui.view===v?'aria-current="page"':''}>${icon(i)}<span>${t('nav_'+v)}</span>${v==='home'&&counts[v]?`<span class="count">${counts[v]}</span>`:''}</button>`).join('');
+  const views={home:vHome,customer:ui.detail?vCustomerDetail:vCustomers,analysis:vAnalysis,comm:vComm,product:vProduct,content:ui.detail?vCarSheet:vContent,lead:vLead,media:vMedia,settings:vSettings};
+  $('#app').innerHTML=`<div class="shell"><nav class="nav" aria-label="Menu">
+    <div class="brand"><svg width="30" height="30" viewBox="-14 -14 28 28" aria-hidden="true"><path d="M8.800 4.800A10 10 0 1 1 6.300-7.800" fill="none" stroke="#46D6B2" stroke-width="3.400" stroke-linecap="round"/><path d="M9.500-11.200L8.600-3.600 2.800-6.800z" fill="#46D6B2"/></svg><div><b>Döngü</b><small>${t('tagline')}</small></div></div>
+    ${nav}
+    <div class="foot"><button class="item ${ui.view==='settings'?'on':''}" data-a="go" data-v="settings">${icon('gear')}<span>${t('nav_settings')}</span></button>
+    <div class="lang"><button class="${LANG==='tr'?'on':''}" data-a="lang" data-l="tr">Türkçe</button><button class="${LANG==='en'?'on':''}" data-a="lang" data-l="en">English</button></div>
+    <p class="offline">${t('offline')}</p></div></nav>
+    <main>${!storageOK?`<div class="banner" role="alert">${t('storage_err')}</div>`:''}${notice?`<div class="banner" role="alert">${esc(notice)}</div>`:''}${views[ui.view]()}</main></div>`;
+  if(ui.view==='media')adMount();else adStop();
+}
+const header=(h,sub,right)=>`<div class="head"><div><h1>${h}</h1>${sub?`<p>${sub}</p>`:''}</div>${right?`<div class="row noprint">${right}</div>`:''}</div>`;
+
+/* ---------- Bugun ---------- */
+function actionPanel(a){
+  const nb=nextBest(a,db),car=suggestCars(a,db,1)[0];
+  return `<div class="act"><small>${t('suggest_action')}</small>
+   <button class="btn hot" data-a="contact" data-id="${esc(a.c.id)}" data-ch="${nb.primary}">${icon(CH_ICON[nb.primary])}${t('ch_'+nb.primary)}</button>
+   <span class="small">${esc(nb.why)}</span>
+   <small>${t('suggest_car')}</small>
+   ${car?`<button class="link small" data-a="car" data-id="${esc(car.id)}">${esc(carLabel(car))} · ${money(car.price)}</button>`:`<span class="small muted">${t('no_car')}</span>`}
+  </div>`;
+}
+function vHome(){
+  const all=allA(),q=queue(),cnt=s=>all.filter(a=>a.status===s).length;
+  const open=db.leads.filter(l=>!['won','lost'].includes(l.status)).length,stock=db.cars.reduce((n,c)=>n+Number(c.stock||0),0);
+  const flow=[['media',t('nav_media')],['content',t('nav_content')],['comm',t('nav_comm')],['analysis',t('nav_analysis')]].map(([v,l])=>`<button data-a="go" data-v="${v}">${l}</button>`).join('<i>→</i>');
+  return header(esc(t('home_h')),q.length?t('home_sub',{n:q.length}):t('home_none'))+
+  `<div class="stats"><div class="stat hot"><b>${q.length}</b><span>${t('st_due')}</span></div><div class="stat"><b>${cnt('soon')}</b><span>${t('st_soon')}</span></div><div class="stat"><b>${cnt('snoozed')}</b><span>${t('st_snoozed')}</span></div><div class="stat"><b>${open}</b><span>${t('open_leads')}</span></div><div class="stat"><b>${stock}</b><span>${t('stock_total')}</span></div></div>
+  <div class="queue">${q.map(a=>`<article class="qc"><div><div class="row"><h2><button data-a="cust" data-id="${esc(a.c.id)}">${esc(a.c.name)}</button></h2>${statusTag(a)}<span class="small muted">${esc(a.c.phone||'')}</span></div>
+    <p class="why">${esc(reason(a,db))}${a.followUpDue?` <b>${t('followup_due',{d:esc(fmtDate(a.followUpDue))})}</b>`:''}</p>${timeline(a)}</div>${actionPanel(a)}</article>`).join('')}</div>
+  <div class="mt"><h3>${t('flow_h')}</h3><div class="flow"><button data-a="go" data-v="lead">${t('nav_lead')}<b>${db.leads.length}</b></button><i>→</i>${flow}<i>→</i><button data-a="go" data-v="customer">${t('nav_customer')}<b>${db.customers.length}</b></button><i>⇄</i><button data-a="go" data-v="product">${t('nav_product')}<b>${db.cars.length}</b></button></div></div>`;
+}
+/* ---------- Musteri ---------- */
+function custRows(){
+  const q=ui.search.trim().toLocaleLowerCase(locale());
+  const rows=allA().filter(a=>!q||[a.c.name,a.c.phone,...a.ps.map(p=>p.label)].join(' ').toLocaleLowerCase(locale()).includes(q))
+   .sort((x,y)=>(y.inQueue-x.inQueue)||(y.score-x.score));
+  if(!rows.length)return `<tr><td colspan="6" class="muted">${t('no_results')}</td></tr>`;
+  return rows.map(a=>`<tr><td><button class="link" data-a="cust" data-id="${esc(a.c.id)}">${esc(a.c.name)}</button><div class="small muted">${esc(a.c.phone||'')}</div></td><td class="n">${a.n}</td><td>${a.last?esc(a.last.label):'—'}</td><td>${a.last?esc(t('ago',{x:fmtSpan(a.elapsed)})):'—'}</td><td>${statusTag(a)}</td><td>${a.n?`${esc(fmtMonth(a.nextDay))}<div class="small muted">${esc(nextText(a))}</div>`:'—'}</td></tr>`).join('');
+}
+function vCustomers(){
+  return header(t('cust_h'),t('cust_sub'),`<label class="search"><input id="search" type="search" placeholder="${esc(t('search'))}" aria-label="${esc(t('search'))}" value="${esc(ui.search)}"></label><button class="btn p" data-a="customer-new">${t('add_customer')}</button>`)+
+  `<div class="tw"><table><thead><tr><th>${t('th_name')}</th><th class="n">${t('th_buys')}</th><th>${t('th_last')}</th><th>${t('th_when')}</th><th>${t('th_status')}</th><th>${t('th_next')}</th></tr></thead><tbody id="rows">${custRows()}</tbody></table></div>`;
+}
+function vCustomerDetail(){
+  const c=findCust(ui.detail);if(!c){ui.detail=null;return vCustomers()}
+  const a=analyze(c,db),nb=a.n?nextBest(a,db):null,cars=suggestCars(a,db,2);
+  const ch=['call','visit','gift'].map(k=>`<button class="btn ${nb&&nb.primary===k?'hot':''}" data-a="contact" data-id="${esc(c.id)}" data-ch="${k}">${icon(CH_ICON[k])}${t('ch_'+k)}</button>`).join('');
+  return `<button class="btn s back noprint" data-a="back">← ${t('back')}</button>`+header(`${esc(c.name)} ${statusTag(a)}`,[c.phone,c.address].filter(Boolean).map(esc).join(' · ')+(loc(c.note)?`<br>${esc(loc(c.note))}`:''),`<button class="btn" data-a="customer-edit" data-id="${esc(c.id)}">${t('edit')}</button><button class="btn danger" data-a="customer-del" data-id="${esc(c.id)}">${t('del')}</button>`)+
+  (a.snoozedUntil?`<p class="mb"><span class="tag t-snoozed">${t('snoozed_until',{d:esc(fmtDate(a.snoozedUntil))})}</span></p>`:'')+
+  (c.doNotContact?`<p class="mb"><span class="tag t-blocked">${t('dnc_note')}</span></p>`:'')+
+  (a.n?`<div class="card mb"><p>${esc(reason(a,db))}</p>${timeline(a)}</div>`:'')+
+  `<div class="grid g2">
+   <div class="card"><h2 class="mb">${t('sum_h')}</h2>${a.n?`<dl class="kv" style="margin:0"><dt>${t('a_cycle')}</dt><dd>${esc(fmtSpan(a.cycle))}</dd><dt>${t('a_source')}</dt><dd>${t(a.source==='pattern'?'a_src_pattern':'a_src_default')}</dd><dt>${t('a_conf')}</dt><dd>${t('conf_'+a.conf)}</dd><dt>${t('n_expected')}</dt><dd>${esc(fmtMonth(a.nextDay))} (${esc(nextText(a))})</dd><dt>${t('a_score')}</dt><dd>${a.score} / 100</dd><dt>${t('a_spend')}</dt><dd>${money(a.spend)}</dd></dl>`:`<p class="muted">${t('no_purchase')}</p>`}</div>
+   <div class="card"><h2 class="mb">${t('suggest_car')}</h2>${cars.length?cars.map(k=>`<p><button class="link" data-a="car" data-id="${esc(k.id)}">${esc(carLabel(k))}</button> · ${money(k.price)}</p>`).join(''):`<p class="muted">${t('no_car')}</p>`}
+   ${nb?`<p class="small mt">${esc(t('gift_label',{x:nb.gift}))}</p>`:''}</div>
+  </div>
+  ${nb&&!c.doNotContact?`<div class="card mt"><div class="row" style="justify-content:space-between"><h2>${t('suggest_action')}</h2><div class="row">${ch}</div></div><p class="small muted" style="margin-top:6px">${esc(nb.why)}</p>
+    <div class="track"><span class="lbl">${t('talk')}</span><p id="track">${esc(talkTrack(a,db))}</p></div><button class="btn s" data-a="copy">${t('copy')}</button></div>`:''}
+  <div class="row mt mb" style="justify-content:space-between"><h2>${t('hist_buy')}</h2><button class="btn s" data-a="sale" data-id="${esc(c.id)}">${t('add_sale')}</button></div>
+  <div class="tw"><table><thead><tr><th>${t('th_date')}</th><th>${t('th_car')}</th><th class="n">${t('th_price')}</th><th></th></tr></thead><tbody>${[...a.ps].reverse().map(p=>`<tr><td>${esc(fmtDate(p.date))}</td><td>${esc(p.label)}</td><td class="n">${money(p.price)}</td><td class="n"><button class="btn s danger" data-a="sale-del" data-id="${esc(p.id)}">${t('del')}</button></td></tr>`).join('')||`<tr><td colspan="4" class="muted">${t('no_purchase')}</td></tr>`}</tbody></table></div>
+  <div class="row mt mb" style="justify-content:space-between"><h2>${t('hist_contact')}</h2><button class="btn s" data-a="contact" data-id="${esc(c.id)}">${t('log_contact')}</button></div>
+  <div class="tw">${contactTable(a.contacts,false)}</div>`;
+}
+function contactTable(list,who){
+  if(!list.length)return `<p class="muted" style="padding:12px">${t('no_contact')}</p>`;
+  const name=x=>{const c=findCust(x.customerId);if(c)return `<button class="link" data-a="cust" data-id="${esc(c.id)}">${esc(c.name)}</button>`;const l=db.leads.find(l=>l.id===x.leadId);return l?`${esc(l.name)} <span class="tag plain t-later">Lead</span>`:'—'};
+  return `<table><thead><tr><th>${t('th_date')}</th>${who?`<th>${t('th_who')}</th>`:''}<th>${t('th_channel')}</th><th>${t('th_outcome')}</th><th>${t('th_followup')}</th><th>${t('th_note')}</th></tr></thead><tbody>${list.map(x=>`<tr><td style="white-space:nowrap">${esc(fmtDate(x.date))}</td>${who?`<td>${name(x)}</td>`:''}<td>${t('ch_'+x.channel)}</td><td>${t('oc_'+x.outcome)}</td><td style="white-space:nowrap">${x.followUp?esc(fmtDate(x.followUp)):'—'}</td><td>${esc(loc(x.note))}</td></tr>`).join('')}</tbody></table>`;
+}
+/* ---------- Analiz ---------- */
+function vAnalysis(){
+  const all=allA().filter(a=>a.n),now=dayNum(todayISO()),S=db.settings,cnt=s=>all.filter(a=>a.status===s).length;
+  const live=all.filter(a=>!a.c.doNotContact);
+  const d0=new Date(now*864e5),months=[...Array(12)].map((_,i)=>Date.UTC(d0.getUTCFullYear(),d0.getUTCMonth()+i,1)/864e5);
+  const cols=[{lab:t('an_late'),late:true,list:live.filter(a=>a.nextDay<months[0])}].concat(months.map((m,i)=>({lab:new Date(m*864e5).toLocaleDateString(locale(),{timeZone:'UTC',month:'short'}),list:live.filter(a=>a.nextDay>=m&&a.nextDay<(months[i+1]??m+31))})));
+  const max=Math.max(1,...cols.map(c=>c.list.length));
+  const chart=`<div class="chart" role="img" aria-label="${esc(t('an_chart'))}">${cols.map(c=>`<div class="col ${c.late?'late':''}">${c.list.length?`<span class="v">${c.list.length}</span>`:''}<div class="bar" style="height:${c.list.length/max*78}%"></div><div class="tip">${esc(c.lab)}: ${c.list.length?esc(c.list.map(a=>a.c.name).join(', ')):'0'}</div></div>`).join('')}</div><div class="xlab">${cols.map(c=>`<span>${esc(c.lab)}</span>`).join('')}</div>`;
+  const rows=[...all].sort((x,y)=>x.nextDay-y.nextDay).map(a=>`<tr><td><button class="link" data-a="cust" data-id="${esc(a.c.id)}">${esc(a.c.name)}</button></td><td class="n">${a.n}</td><td>${esc(fmtSpan(a.cycle))}<div class="small muted">${t(a.source==='pattern'?'a_src_pattern':'a_src_default')}</div></td><td>${t('conf_'+a.conf)}</td><td>${esc(fmtMonth(a.nextDay))}<div class="small muted">${esc(nextText(a))}</div></td><td>${statusTag(a)}</td><td class="n">${a.score}</td></tr>`).join('');
+  return header(t('an_h'),t('an_sub'))+
+  `<div class="stats"><div class="stat hot"><b>${cnt('due')}</b><span>${t('st_due')}</span></div><div class="stat"><b>${cnt('soon')}</b><span>${t('st_soon')}</span></div><div class="stat"><b>${cnt('later')}</b><span>${t('st_later')}</span></div><div class="stat"><b>${cnt('snoozed')}</b><span>${t('st_snoozed')}</span></div><div class="stat"><b>${cnt('blocked')}</b><span>${t('st_blocked')}</span></div></div>
+  <div class="grid g2"><div class="card"><h2>${t('an_chart')}</h2><p class="small muted">${t('an_chart_sub')}</p>${chart}</div>
+  <div class="card"><h2>${t('an_rules')}</h2><ul class="plain"><li>${t('an_r1')}</li><li>${t('an_r2',{d:S.defaultCycleYears})}</li><li>${t('an_r3',{w:S.dueWindowDays})}</li><li>${t('an_r4')}</li><li>${t('an_r5')}</li></ul></div></div>
+  <div class="tw mt"><table><thead><tr><th>${t('th_name')}</th><th class="n">${t('th_buys')}</th><th>${t('th_cycle')}</th><th>${t('th_conf')}</th><th>${t('th_next')}</th><th>${t('th_status')}</th><th class="n">${t('th_score')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+/* ---------- Iletisim ---------- */
+function vComm(){
+  const q=queue(),counts={call:0,visit:0,gift:0};q.forEach(a=>{const p=nextBest(a,db).primary;if(p in counts)counts[p]++});
+  const now=dayNum(todayISO());
+  const plans=allA().filter(a=>a.snoozedUntil&&!a.c.doNotContact).sort((x,y)=>dayNum(x.snoozedUntil)-dayNum(y.snoozedUntil));
+  const log=[...db.contacts].sort((a,b)=>dayNum(b.date)-dayNum(a.date));
+  const rule=(k,txt)=>`<div class="card"><div class="row">${`<span style="width:22px;height:22px;display:inline-flex;color:var(--brand)">${icon(CH_ICON[k])}</span>`}<h2>${t('ch_'+k)}</h2></div><p class="small" style="margin:6px 0">${t(txt)}</p><span class="tag plain t-good">${t('now_suggested',{n:counts[k]})}</span></div>`;
+  return header(t('comm_h'),t('comm_sub'),`<button class="btn p" data-a="contact">${t('log_contact')}</button>`)+
+  `<div class="grid g3">${rule('call','rule_call')}${rule('visit','rule_visit')}${rule('gift','rule_gift')}</div>
+  <h2 class="mt mb">${t('plans')}</h2><div class="tw">${plans.length?`<table><thead><tr><th>${t('th_name')}</th><th>${t('th_followup')}</th><th>${t('th_last')}</th></tr></thead><tbody>${plans.map(a=>`<tr><td><button class="link" data-a="cust" data-id="${esc(a.c.id)}">${esc(a.c.name)}</button></td><td>${esc(fmtDate(a.snoozedUntil))} <span class="small muted">(${esc(t('n_future',{x:fmtSpan(dayNum(a.snoozedUntil)-now)}))})</span></td><td>${esc(a.last.label)}</td></tr>`).join('')}</tbody></table>`:`<p class="muted" style="padding:12px">${t('no_plans')}</p>`}</div>
+  <h2 class="mt mb">${t('log_h')}</h2><div class="tw">${contactTable(log,true)}</div>`;
+}
+/* ---------- Urun ---------- */
+function waitingFor(car){return queue().filter(a=>suggestCars(a,db,2).some(k=>k.id===car.id))}
+function vProduct(){
+  return header(t('prod_h'),t('prod_sub'),`<button class="btn p" data-a="car-new">${t('add_car')}</button>`)+
+  `<div class="tw"><table><thead><tr><th>${t('th_car')}</th><th>${t('th_body')}</th><th>${t('th_fuel')}</th><th class="n">${t('cf_km')}</th><th class="n">${t('th_price')}</th><th class="n">${t('th_stock')}</th><th class="n">${t('th_waiting')}</th><th></th></tr></thead><tbody>${db.cars.map(c=>`<tr><td><button class="link" data-a="car" data-id="${esc(c.id)}">${esc(carLabel(c))}</button></td><td>${t('body_'+c.body)}</td><td>${t('fuel_'+c.fuel)}</td><td class="n">${Number(c.km||0).toLocaleString(locale())}</td><td class="n">${money(c.price)}</td><td class="n">${c.stock>0?c.stock:`<span class="tag plain t-later">${t('out_stock')}</span>`}</td><td class="n">${waitingFor(c).length||'—'}</td><td class="n" style="white-space:nowrap"><button class="btn s" data-a="sale" data-car="${esc(c.id)}" ${c.stock>0?'':'disabled'}>${t('sell')}</button> <button class="btn s" data-a="car-edit" data-id="${esc(c.id)}">${t('edit')}</button> <button class="btn s danger" data-a="car-del" data-id="${esc(c.id)}">${t('del')}</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+/* ---------- Icerik ---------- */
+function vContent(){
+  return header(t('cont_h'),t('cont_sub'))+`<div class="cars">${db.cars.map(c=>`<button class="car" data-a="car" data-id="${esc(c.id)}">${carSVG(c)}<h3>${esc(carLabel(c))}</h3><p class="small muted">${t('body_'+c.body)} · ${t('fuel_'+c.fuel)} · ${t('gear_'+c.gear)}</p><div class="row" style="justify-content:space-between;margin-top:4px"><span class="price">${money(c.price)}</span>${c.stock>0?'':`<span class="tag plain t-later">${t('out_stock')}</span>`}</div></button>`).join('')}</div>`;
+}
+function vCarSheet(){
+  const c=findCar(ui.detail);if(!c){ui.detail=null;return vContent()}
+  const fit=waitingFor(c),feat=loc(c.features)||[];
+  return `<button class="btn s back noprint" data-a="back">← ${t('back')}</button>`+header(esc(carLabel(c)),`<span class="price" style="font:600 20px var(--head);color:var(--brand-d)">${money(c.price)}</span>`,`<button class="btn" data-a="print">${t('print')}</button><button class="btn" data-a="car-edit" data-id="${esc(c.id)}">${t('edit')}</button><button class="btn p" data-a="sale" data-car="${esc(c.id)}" ${c.stock>0?'':'disabled'}>${t('sell')}</button>`)+
+  `<div class="card sheet">${carSVG(c,'big')}<p class="mt">${esc(loc(c.desc))}</p>
+   <div class="grid g2 mt"><div><h3 class="mb">${t('spec')}</h3><dl class="kv" style="margin:0"><dt>${t('cf_body')}</dt><dd>${t('body_'+c.body)}</dd><dt>${t('cf_engine')}</dt><dd>${esc(c.engine||'—')}</dd><dt>${t('cf_fuel')}</dt><dd>${t('fuel_'+c.fuel)}</dd><dt>${t('cf_gear')}</dt><dd>${t('gear_'+c.gear)}</dd><dt>${t('cf_km')}</dt><dd>${Number(c.km||0).toLocaleString(locale())}</dd><dt>${t('th_stock')}</dt><dd>${c.stock}</dd></dl></div>
+   <div><h3 class="mb">${t('features')}</h3><div class="chips">${feat.map(f=>`<span class="chip">${esc(f)}</span>`).join('')}</div></div></div></div>
+   <div class="card mt noprint"><h2 class="mb">${t('fit_customers')}</h2>${fit.length?fit.map(a=>`<p><button class="link" data-a="cust" data-id="${esc(a.c.id)}">${esc(a.c.name)}</button> <span class="small muted">· ${esc(a.last.label)}</span></p>`).join(''):`<p class="muted">${t('no_fit')}</p>`}</div>`;
+}
+/* ---------- Lead ---------- */
+const SOURCES=['ad30','instagram','facebook','listing','referral','walkin'],LS=['new','contacted','appointment','won','lost'];
+function vLead(){
+  const rows=[...db.leads].sort((a,b)=>(a.date<b.date?1:-1)).map(l=>{const k=findCar(l.carId),closed=l.status==='won'||l.status==='lost';
+   return `<tr><td><b>${esc(l.name)}</b><div class="small muted">${esc(l.phone||'')}</div></td><td>${t('src_'+l.source)}</td><td>${k?`<button class="link" data-a="car" data-id="${esc(k.id)}">${esc(carLabel(k))}</button>`:`<span class="muted">${t('lf_none')}</span>`}</td><td>${esc(fmtDate(l.date))}</td><td><select aria-label="${esc(t('lf_status'))}" data-c="lead-status" data-id="${esc(l.id)}" style="width:auto">${LS.map(s=>`<option value="${s}" ${l.status===s?'selected':''}>${t('ls_'+s)}</option>`).join('')}</select></td><td class="small">${esc(loc(l.note))}</td><td class="n" style="white-space:nowrap">${closed?'':`<button class="btn s" data-a="contact-lead" data-id="${esc(l.id)}">${t('log_contact')}</button> <button class="btn s p" data-a="convert" data-id="${esc(l.id)}">${t('convert')}</button> `}<button class="btn s danger" data-a="lead-del" data-id="${esc(l.id)}">${t('del')}</button></td></tr>`}).join('');
+  return header(t('lead_h'),t('lead_sub'),`<button class="btn p" data-a="lead-new">${t('add_lead')}</button>`)+`<div class="tw"><table><thead><tr><th>${t('th_who')}</th><th>${t('lf_source')}</th><th>${t('lf_car')}</th><th>${t('th_date')}</th><th>${t('lf_status')}</th><th>${t('th_note')}</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="7" class="muted">${t('no_results')}</td></tr>`}</tbody></table></div>`;
+}
+/* ---------- Medya ---------- */
+function vMedia(){
+  const stats=SOURCES.map(s=>{const l=db.leads.filter(x=>x.source===s),w=l.filter(x=>x.status==='won').length;return{s,n:l.length,w}}).sort((a,b)=>b.n-a.n);
+  const max=Math.max(1,...stats.map(x=>x.n));
+  return header(t('media_h'),t('media_sub'))+
+  `<div class="grid g2"><div><div class="player"><canvas id="adc" width="1280" height="720" aria-label="${esc(t('media_h'))}"></canvas><div class="ctl"><button class="btn s" id="adbtn" data-a="ad-toggle">${t('ad_play')}</button><button class="btn s" data-a="ad-restart">${t('ad_again')}</button><div class="prog"><i id="adprog"></i></div><span class="time" id="adtime">0:00 / 0:30</span></div></div><p class="small muted" style="margin-top:6px">${t('ad_note')}</p></div>
+  <div class="card"><h2 class="mb">${t('ad_script')}</h2><ul class="plain">${[1,2,3,4,5,6].map(i=>`<li>${t('ad_s'+i)}</li>`).join('')}</ul></div></div>
+  <h2 class="mt mb">${t('media_ch')}</h2><div class="tw"><table><thead><tr><th>${t('th_source')}</th><th class="n">${t('th_leads')}</th><th style="width:34%"></th><th class="n">${t('th_won')}</th><th class="n">${t('th_rate')}</th></tr></thead><tbody>${stats.map(x=>`<tr><td>${t('src_'+x.s)}</td><td class="n">${x.n}</td><td><div class="hbar" title="${x.n}" style="width:${x.n/max*100}%"></div></td><td class="n">${x.w}</td><td class="n">${x.n?Math.round(x.w/x.n*100)+'%':'—'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+/* Reklam oynatici: kareler zamana gore cizilir, muzik Web Audio ile gelir */
+const adState={ac:null,t0:0,pos:14.8,playing:false,raf:0};
+function adFrame(){
+  const cv=$('#adc');if(!cv)return;
+  const ctx=cv.getContext('2d');let time=adState.pos;
+  if(adState.playing){time=adState.ac.currentTime-adState.t0;if(time>=AD_LEN){adPause(true);time=AD_LEN-.001}adState.pos=time}
+  ctx.setTransform(1,0,0,1,0,0);adDraw(ctx,time,LANG);
+  const p=$('#adprog'),l=$('#adtime');if(p)p.style.width=time/AD_LEN*100+'%';
+  if(l)l.textContent=`0:${pad(Math.floor(time))} / 0:30`;
+  if(adState.playing)adState.raf=requestAnimationFrame(adFrame);
+}
+function adMount(){if(adState.playing){cancelAnimationFrame(adState.raf);adState.raf=requestAnimationFrame(adFrame);const b=$('#adbtn');if(b)b.textContent=t('ad_pause')}else adFrame()}
+function adStart(from){
+  adStop();
+  const AC=window.AudioContext||window.webkitAudioContext;adState.ac=new AC();
+  adState.t0=adState.ac.currentTime+.05-from;adState.pos=from;
+  if(from<.01)adMusic(adState.ac,adState.ac.destination,adState.t0);
+  adState.playing=true;const b=$('#adbtn');if(b)b.textContent=t('ad_pause');adState.raf=requestAnimationFrame(adFrame);
+}
+function adPause(end){
+  adState.playing=false;cancelAnimationFrame(adState.raf);
+  if(adState.ac)adState.ac.suspend();
+  if(end){adState.pos=AD_LEN-.001}
+  const b=$('#adbtn');if(b)b.textContent=t('ad_play');
+}
+function adStop(){adState.playing=false;cancelAnimationFrame(adState.raf);if(adState.ac){adState.ac.close().catch(()=>{});adState.ac=null}adState.pos=14.8}
+function adToggle(){
+  if(adState.playing)return adPause();
+  if(adState.ac&&adState.pos<AD_LEN-.01){adState.ac.resume();adState.playing=true;$('#adbtn').textContent=t('ad_pause');adState.raf=requestAnimationFrame(adFrame);return}
+  adStart(0);
+}
+/* ---------- Ayarlar ---------- */
+function vSettings(){
+  const s=db.settings,f=(k,l,type,extra)=>`<label class="f">${t(l)}<input name="${k}" type="${type}" value="${esc(s[k])}" ${extra||''} required></label>`;
+  return header(t('set_h'),t('set_sub'))+`<div class="grid g2"><form class="card" data-form="settings" novalidate><div class="fg">${f('dealer','set_dealer','text')}${f('currency','set_cur','text','maxlength="3"')}${f('defaultCycleYears','set_cycle','number','min="1" step="0.5"')}${f('dueWindowDays','set_due','number','min="1"')}${f('soonWindowDays','set_soon','number','min="1"')}${f('vipPurchases','set_vipn','number','min="1"')}${f('vipSpend','set_vips','number','min="1"')}</div><p class="err" data-err></p><button class="btn p">${t('save')}</button></form>
+  <div class="card"><h2 class="mb">${t('backup')}</h2><p class="small mb">${t('backup_txt')}</p><div class="row"><button class="btn" data-a="export">${t('export')}</button><button class="btn" data-a="import">${t('import')}</button><input type="file" id="importf" accept=".json,application/json" hidden></div><p class="mt"><button class="btn danger" data-a="reset">${t('reset')}</button></p></div></div>`;
+}
+/* ---------- Pencereler ---------- */
+function openModal(html){$('#modal').innerHTML=`<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;const f=$('#modal input:not([type=radio]):not([type=hidden]),#modal select,#modal textarea,#modal button');if(f)f.focus()}
+function closeModal(){$('#modal').innerHTML=''}
+const formEnd=()=>`<p class="err" data-err></p><div class="end"><button type="button" class="btn" data-a="close">${t('cancel')}</button><button class="btn p">${t('save')}</button></div>`;
+const fld=(n,l,v,attr,w)=>`<label class="f ${w?'w':''}">${l}<input name="${n}" value="${esc(v??'')}" ${attr||''}></label>`;
+const sel=(n,l,opts,v,w)=>`<label class="f ${w?'w':''}">${l}<select name="${n}">${opts.map(([k,txt])=>`<option value="${esc(k)}" ${String(v??'')===String(k)?'selected':''}>${esc(txt)}</option>`).join('')}</select></label>`;
+let confirmFn=null;
+function ask(msg,fn,yes){confirmFn=fn;openModal(`<h2>${t('del_title')}</h2><p>${esc(msg)}</p><div class="end mt"><button class="btn" data-a="close">${t('cancel')}</button><button class="btn hot" data-a="confirm">${esc(yes||t('yes_del'))}</button></div>`)}
+function customerModal(c){
+  const prefs=[['',t('c_pref_none')],['call',t('ch_call')],['visit',t('ch_visit')],['gift',t('ch_gift')]];
+  openModal(`<h2>${t(c?'edit':'add_customer')}</h2><form data-form="customer" data-id="${esc(c?.id||'')}" novalidate><div class="fg">${fld('name',t('c_name')+' *',c?.name,'required')}${fld('phone',t('c_phone'),c?.phone,'type="tel"')}${fld('address',t('c_address'),c?.address,'',1)}${sel('preferred',t('c_pref'),prefs,c?.preferred)}<label class="f" style="flex-direction:row;align-items:center;gap:8px;margin-top:22px"><input type="checkbox" name="dnc" style="width:auto" ${c?.doNotContact?'checked':''}>${t('c_dnc')}</label><label class="f w">${t('c_note')}<textarea name="note">${esc(loc(c?.note))}</textarea></label></div>${formEnd()}</form>`);
+}
+const OUTCOMES=['interested','appointment','sent','notnow','noanswer','bought','donot'],FU={interested:7,appointment:3,sent:14,notnow:180,noanswer:3};
+function contactModal({customerId,leadId,channel}){
+  const today=todayISO();
+  const who=leadId?`<input type="hidden" name="leadId" value="${esc(leadId)}"><p class="mb"><b>${esc(db.leads.find(l=>l.id===leadId)?.name)}</b></p>`:customerId?`<input type="hidden" name="customerId" value="${esc(customerId)}"><p class="mb"><b>${esc(findCust(customerId)?.name)}</b></p>`:`<div class="mb">${sel('customerId',t('f_who')+' *',[...db.customers].sort((a,b)=>a.name.localeCompare(b.name,locale())).map(c=>[c.id,c.name]),'',true)}</div>`;
+  const a=customerId?analyze(findCust(customerId),db):null,nb=a&&a.n?nextBest(a,db):null,ch=channel||nb?.primary||'call';
+  openModal(`<h2>${t('log_contact')}</h2><form data-form="contact" novalidate>${who}<div class="chan mb" role="radiogroup" aria-label="${esc(t('f_channel'))}">${['call','visit','gift','message'].map(k=>`<label><input type="radio" name="channel" value="${k}" ${k===ch?'checked':''}>${icon(CH_ICON[k])}${t('ch_'+k)}</label>`).join('')}</div>
+   ${nb?`<p class="small muted mb">${esc(t('gift_label',{x:nb.gift}))}</p>`:''}
+   <div class="fg">${fld('date',t('f_date')+' *',today,`type="date" max="${today}" required`)}${sel('outcome',t('f_outcome')+' *',OUTCOMES.map(o=>[o,t('oc_'+o)]),ch==='gift'?'sent':'interested')}
+   <label class="f" data-fu>${t('f_followup')} *<input name="followUp" type="date" value="${isoOf(dayNum(today)+(ch==='gift'?FU.sent:FU.interested))}"></label><label class="f w">${t('th_note')}<textarea name="note"></textarea></label></div>${formEnd()}</form>`);
+}
+function saleModal({customerId,carId,leadId}){
+  const today=todayISO(),stock=db.cars.filter(c=>c.stock>0||c.id===carId),lead=leadId&&db.leads.find(l=>l.id===leadId),pre=carId||(lead&&findCar(lead.carId)&&findCar(lead.carId).stock>0?lead.carId:'')||stock[0]?.id||'manual',car=findCar(pre);
+  const who=lead?`<input type="hidden" name="leadId" value="${esc(leadId)}">`:customerId?`<input type="hidden" name="customerId" value="${esc(customerId)}"><p class="mb"><b>${esc(findCust(customerId)?.name)}</b></p>`:`<div class="mb">${sel('customerId',t('f_who')+' *',[...db.customers].sort((a,b)=>a.name.localeCompare(b.name,locale())).map(c=>[c.id,c.name]),'',true)}</div>`;
+  openModal(`<h2>${lead?esc(t('convert_h',{x:lead.name})):t('sale_h')}</h2><form data-form="sale" novalidate>${who}<div class="fg">${sel('car',t('sf_car')+' *',[...stock.map(c=>[c.id,`${carLabel(c)} · ${money(c.price)}`]),['manual',t('sf_manual')]],pre,true)}
+   <div class="fg w" data-manual ${pre==='manual'?'':'hidden'}>${fld('label',t('sf_label')+' *','','')}${sel('body',t('cf_body'),['sedan','suv','hatch','pickup'].map(b=>[b,t('body_'+b)]),'sedan')}</div>
+   ${fld('date',t('f_date')+' *',today,`type="date" max="${today}" required`)}${fld('price',t('th_price')+' *',car?car.price:'','type="number" min="0" step="any" required')}</div>${formEnd()}</form>`);
+}
+function carModal(c){
+  const opt=(p,a)=>a.map(x=>[x,t(p+x)]);
+  openModal(`<h2>${t(c?'edit':'add_car')}</h2><form data-form="car" data-id="${esc(c?.id||'')}" novalidate><div class="fg">${fld('make',t('cf_make')+' *',c?.make,'required')}${fld('model',t('cf_model')+' *',c?.model,'required')}${fld('year',t('cf_year')+' *',c?.year??new Date().getFullYear(),'type="number" min="1950" max="2100" required')}${sel('body',t('cf_body'),opt('body_',['sedan','suv','hatch','pickup']),c?.body)}${sel('fuel',t('cf_fuel'),opt('fuel_',['petrol','diesel','hybrid','electric']),c?.fuel)}${sel('gear',t('cf_gear'),opt('gear_',['auto','manual']),c?.gear)}${fld('km',t('cf_km'),c?.km??0,'type="number" min="0"')}${fld('engine',t('cf_engine'),c?.engine)}${fld('price',t('cf_price')+' *',c?.price,'type="number" min="0" step="any" required')}${fld('stock',t('cf_stock')+' *',c?.stock??1,'type="number" min="0" step="1" required')}${fld('color',t('cf_color'),c?.color||'#B8BEC4','type="color" style="height:34px;padding:2px"')}<label class="f w">${t('cf_desc')}<textarea name="desc">${esc(loc(c?.desc))}</textarea></label>${fld('features',t('cf_features'),(loc(c?.features)||[]).join(', '),'',1)}</div>${formEnd()}</form>`);
+}
+function leadModal(){
+  openModal(`<h2>${t('add_lead')}</h2><form data-form="lead" novalidate><div class="fg">${fld('name',t('c_name')+' *','','required')}${fld('phone',t('c_phone'),'','type="tel"')}${sel('source',t('lf_source'),SOURCES.map(s=>[s,t('src_'+s)]),'ad30')}${sel('carId',t('lf_car'),[['',t('lf_none')],...db.cars.map(c=>[c.id,carLabel(c)])],'')}<label class="f w">${t('th_note')}<textarea name="note"></textarea></label></div>${formEnd()}</form>`);
+}
+/* ---------- Form kayitlari ---------- */
+function fail(form,key){form.querySelector('[data-err]').textContent=t(key);return false}
+const pastOK=d=>validISO(d)&&dayNum(d)<=dayNum(todayISO());
+const handlers={
+ customer(form,d){
+  if(!d.name.trim())return fail(form,'e_required');
+  const id=form.dataset.id,o={name:d.name.trim(),phone:d.phone.trim(),address:d.address.trim(),note:d.note.trim(),preferred:d.preferred,doNotContact:!!d.dnc};
+  if(id)Object.assign(findCust(id),o);else{const c={id:uid('m'),...o};db.customers.push(c);ui.view='customer';ui.detail=c.id}
+ },
+ contact(form,d){
+  if(!pastOK(d.date))return fail(form,'e_date');
+  const needFU=!['donot','bought'].includes(d.outcome);
+  if(needFU&&(!validISO(d.followUp)||dayNum(d.followUp)<=dayNum(d.date)))return fail(form,'e_followup');
+  const lead=d.leadId&&db.leads.find(l=>l.id===d.leadId),cust=d.customerId&&findCust(d.customerId);
+  if(!lead&&!cust)return fail(form,'e_required');
+  db.contacts.push({id:uid('x'),customerId:cust?cust.id:'',leadId:lead?lead.id:'',channel:d.channel,date:d.date,outcome:d.outcome,note:d.note.trim(),followUp:needFU?d.followUp:''});
+  if(cust&&d.outcome==='donot')cust.doNotContact=true;
+  if(lead)lead.status=d.outcome==='donot'?'lost':d.outcome==='appointment'?'appointment':lead.status==='appointment'?lead.status:'contacted';
+  if(d.outcome==='bought'){save();closeModal();saleModal(lead?{leadId:lead.id}:{customerId:cust.id});render();return 'keep'}
+ },
+ sale(form,d){
+  if(!pastOK(d.date))return fail(form,'e_date');
+  const price=Number(d.price);if(d.price===''||!(price>=0))return fail(form,'e_number');
+  let label,body,carId='';
+  if(d.car==='manual'){if(!d.label.trim())return fail(form,'e_required');label=d.label.trim();body=d.body}
+  else{const k=findCar(d.car);if(!k||k.stock<1)return fail(form,'e_required');label=carLabel(k);body=k.body;carId=k.id;k.stock-=1}
+  let customerId=d.customerId;
+  if(d.leadId){const l=db.leads.find(x=>x.id===d.leadId);const c={id:uid('m'),name:l.name,phone:l.phone,address:'',note:loc(l.note),preferred:'',doNotContact:false};db.customers.push(c);customerId=c.id;l.status='won';db.contacts.filter(x=>x.leadId===l.id).forEach(x=>x.customerId=c.id)}
+  if(!findCust(customerId))return fail(form,'e_required');
+  db.purchases.push({id:uid('p'),customerId,date:d.date,label,body,price,carId});
+  ui.view='customer';ui.detail=customerId;
+ },
+ car(form,d){
+  if(!d.make.trim()||!d.model.trim()||d.price===''||d.stock==='')return fail(form,'e_required');
+  const nums={year:Number(d.year),price:Number(d.price),stock:Number(d.stock),km:Number(d.km||0)};
+  if(!(nums.year>=1950&&nums.year<=2100)||nums.price<0||nums.stock<0||!Number.isInteger(nums.stock)||nums.km<0||Object.values(nums).some(Number.isNaN))return fail(form,'e_number');
+  const id=form.dataset.id,o={make:d.make.trim(),model:d.model.trim(),body:d.body,fuel:d.fuel,gear:d.gear,engine:d.engine.trim(),color:d.color,desc:d.desc.trim(),features:d.features.split(',').map(x=>x.trim()).filter(Boolean),...nums};
+  if(id)Object.assign(findCar(id),o);else db.cars.push({id:uid('k'),...o});
+ },
+ lead(form,d){
+  if(!d.name.trim())return fail(form,'e_required');
+  db.leads.push({id:uid('l'),name:d.name.trim(),phone:d.phone.trim(),source:d.source,carId:d.carId,status:'new',date:todayISO(),note:d.note.trim()});
+ },
+ settings(form,d){
+  const n={defaultCycleYears:+d.defaultCycleYears,dueWindowDays:+d.dueWindowDays,soonWindowDays:+d.soonWindowDays,vipPurchases:+d.vipPurchases,vipSpend:+d.vipSpend};
+  if(!d.dealer.trim()||!d.currency.trim())return fail(form,'e_required');
+  if(Object.values(n).some(v=>!(v>0)))return fail(form,'e_range');
+  Object.assign(db.settings,n,{dealer:d.dealer.trim(),currency:d.currency.trim()});
+ },
+};
+document.addEventListener('submit',e=>{
+  const form=e.target.closest('[data-form]');if(!form)return;e.preventDefault();
+  const d=Object.fromEntries(new FormData(form)),res=handlers[form.dataset.form](form,d);
+  if(res===false||res==='keep')return;
+  save();closeModal();render();toast(t('saved'));
+});
+/* ---------- Tiklamalar ---------- */
+const actions={
+ go(el){ui.view=el.dataset.v;ui.detail=null;render();scrollTo(0,0)},
+ back(){ui.detail=null;render()},
+ lang(el){LANG=el.dataset.l;db.settings.lang=LANG;document.documentElement.lang=LANG;save();render()},
+ cust(el){ui.view='customer';ui.detail=el.dataset.id;render();scrollTo(0,0)},
+ car(el){ui.view='content';ui.detail=el.dataset.id;render();scrollTo(0,0)},
+ close:closeModal,
+ confirm(){const f=confirmFn;confirmFn=null;closeModal();if(f)f()},
+ 'customer-new'(){customerModal()},
+ 'customer-edit'(el){customerModal(findCust(el.dataset.id))},
+ 'customer-del'(el){const id=el.dataset.id,c=findCust(id);ask(t('del_customer_q',{x:c.name}),()=>{db.customers=db.customers.filter(x=>x.id!==id);db.purchases=db.purchases.filter(p=>p.customerId!==id);db.contacts=db.contacts.filter(x=>x.customerId!==id);ui.detail=null;save();render()})},
+ contact(el){contactModal({customerId:el.dataset.id,channel:el.dataset.ch})},
+ 'contact-lead'(el){contactModal({leadId:el.dataset.id})},
+ sale(el){saleModal({customerId:el.dataset.id,carId:el.dataset.car})},
+ convert(el){saleModal({leadId:el.dataset.id})},
+ 'sale-del'(el){const id=el.dataset.id;ask(t('del_buy_q'),()=>{const p=db.purchases.find(x=>x.id===id);if(p&&p.carId){const k=findCar(p.carId);if(k)k.stock+=1}db.purchases=db.purchases.filter(x=>x.id!==id);save();render()})},
+ 'car-new'(){carModal()},
+ 'car-edit'(el){carModal(findCar(el.dataset.id))},
+ 'car-del'(el){const id=el.dataset.id,c=findCar(id);ask(t('del_car_q',{x:carLabel(c)}),()=>{db.cars=db.cars.filter(x=>x.id!==id);if(ui.detail===id)ui.detail=null;save();render()})},
+ 'lead-new'(){leadModal()},
+ 'lead-del'(el){const id=el.dataset.id,l=db.leads.find(x=>x.id===id);ask(t('del_lead_q',{x:l.name}),()=>{db.leads=db.leads.filter(x=>x.id!==id);save();render()})},
+ print(){window.print()},
+ copy(){copyText($('#track').textContent);toast(t('copied'))},
+ 'ad-toggle':adToggle,
+ 'ad-restart'(){adStart(0)},
+ export(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`dongu-yedek-${todayISO()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},
+ import(){$('#importf').click()},
+ reset(){ask(t('reset_q'),()=>{const lang=LANG;db=seedDB();db.settings.lang=lang;notice='';ui.detail=null;save();render()},t('reset'))},
+};
+function copyText(s){
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(s).catch(()=>fallbackCopy(s))}else fallbackCopy(s);
+}
+function fallbackCopy(s){const a=document.createElement('textarea');a.value=s;document.body.append(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const f=actions[el.dataset.a];if(f)f(el)});
+document.addEventListener('input',e=>{if(e.target.id==='search'){ui.search=e.target.value;$('#rows').innerHTML=custRows()}});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.c==='lead-status'){const l=db.leads.find(x=>x.id===el.dataset.id);if(l){l.status=el.value;save();render()}return}
+  const form=el.closest('[data-form]');
+  if(el.id==='importf'&&el.files[0]){
+    const file=el.files[0];
+    file.text().then(txt=>{let n;try{n=validateDB(JSON.parse(txt))}catch(err){toast(t('import_bad'));return}
+      ask(t('import_q'),()=>{db=n;LANG=db.settings.lang||LANG;save();render();toast(t('import_ok'))},t('import'))});
+    el.value='';return;
+  }
+  if(!form)return;
+  if(form.dataset.form==='contact'&&(el.name==='outcome'||el.name==='channel'||el.name==='date')){
+    const out=form.elements.outcome,date=form.elements.date.value;
+    if(el.name==='channel'&&el.value==='gift')out.value='sent';
+    const need=!['donot','bought'].includes(out.value);form.querySelector('[data-fu]').hidden=!need;
+    if(need&&validISO(date))form.elements.followUp.value=isoOf(dayNum(date)+FU[out.value]);
+  }
+  if(form.dataset.form==='sale'&&el.name==='car'){
+    form.querySelector('[data-manual]').hidden=el.value!=='manual';
+    const k=findCar(el.value);form.elements.price.value=k?k.price:'';
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)closeModal()});
+window.addEventListener('storage',e=>{if(e.key===STORE&&e.newValue){try{db=validateDB(JSON.parse(e.newValue));render()}catch(_){ }}});
+load();render();
+</script>
+</body>
+</html>
